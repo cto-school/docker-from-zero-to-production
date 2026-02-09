@@ -1,0 +1,103 @@
+# ===================================================
+# docker-compose.prod.yml - Production Override
+# ===================================================
+# This is the production override file. Use it with:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+#
+# The -d flag runs containers in detached mode
+# (in the background), which is what you want
+# in production.
+#
+# PRODUCTION vs DEVELOPMENT
+# -------------------------
+# Development:
+#   - Bind mounts (edit code on host, see changes)
+#   - Debug mode on (auto-reload, error pages)
+#   - All ports open (DB, Redis accessible from host)
+#
+# Production:
+#   - No bind mounts (code is baked into the image)
+#   - Debug mode off (no error details shown to users)
+#   - Only necessary ports open (web on 5000)
+#   - restart: always (auto-recover from crashes)
+#   - Database and Redis are NOT accessible from
+#     outside -- only the web service is exposed.
+# ===================================================
+
+services:
+
+  web:
+    # -------------------------------------------
+    # ENVIRONMENT OVERRIDES for production
+    # -------------------------------------------
+    # APP_ENV=production tells our app to disable
+    # debug mode and other development features.
+    #
+    # DEBUG=false explicitly disables debug mode.
+    # In production, you never want:
+    #   - Auto-reload (wastes resources)
+    #   - Detailed error pages (exposes internals)
+    # -------------------------------------------
+    environment:
+      - APP_ENV=production
+      - DEBUG=false
+
+    # -------------------------------------------
+    # RESTART: always
+    # -------------------------------------------
+    # In production, if the container crashes, it
+    # MUST restart automatically. "always" means
+    # Docker will keep restarting it no matter what.
+    #
+    # This overrides "unless-stopped" from the
+    # base file.
+    # -------------------------------------------
+    restart: always
+
+    # -------------------------------------------
+    # NO BIND MOUNTS
+    # -------------------------------------------
+    # Notice we do NOT add any volumes here.
+    # The base file has no bind mounts either.
+    # So in production, the code comes entirely
+    # from the built Docker image. This is the
+    # correct approach:
+    #
+    #   1. Build the image (code is inside)
+    #   2. Push the image to a registry
+    #   3. Pull and run on the production server
+    #
+    # The image is immutable -- you know exactly
+    # what code is running.
+    # -------------------------------------------
+
+  db:
+    # -------------------------------------------
+    # NO EXTERNAL PORTS
+    # -------------------------------------------
+    # In production, the database should NOT be
+    # accessible from outside. Only the web
+    # service (which is on the same Docker network)
+    # should connect to it.
+    #
+    # We override the ports to an empty list.
+    # This effectively removes the port mapping
+    # from the base file.
+    #
+    # The database is still accessible at db:5432
+    # from within the Docker network.
+    # -------------------------------------------
+    ports: []
+
+    restart: always
+
+  redis:
+    # -------------------------------------------
+    # Same as database -- no external port access
+    # in production. Redis is only available to
+    # the web service via the internal network.
+    # -------------------------------------------
+    ports: []
+
+    restart: always

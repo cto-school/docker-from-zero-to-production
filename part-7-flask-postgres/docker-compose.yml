@@ -1,0 +1,233 @@
+# -------------------------------------------------
+# docker-compose.yml
+# Part 7: Flask + PostgreSQL Multi-Container App
+# -------------------------------------------------
+# This file defines our ENTIRE application stack:
+#   1. A Flask web app (the "web" service)
+#   2. A PostgreSQL database (the "db" service)
+#
+# Instead of running two separate "docker run"
+# commands with lots of flags, we define everything
+# here and start it all with ONE command:
+#   docker compose up
+#
+# Docker Compose automatically:
+#   - Builds images (if needed)
+#   - Creates containers
+#   - Creates a network so containers can talk
+#   - Starts everything in the right order
+# -------------------------------------------------
+
+# -------------------------------------------------
+# version: "3.8"
+# -------------------------------------------------
+# The Compose file format version. Version 3.8 is
+# widely supported and works with Docker Engine 19+.
+# This tells Docker Compose which features are
+# available in this file.
+# -------------------------------------------------
+version: "3.8"
+
+# -------------------------------------------------
+# services:
+# -------------------------------------------------
+# A "service" is a container definition. Each service
+# becomes one running container. Our app has two:
+#   - web: our Flask application
+#   - db:  our PostgreSQL database
+#
+# The service NAME is important! Docker Compose uses
+# it as the HOSTNAME on the internal network. So our
+# Flask app can reach PostgreSQL at hostname "db".
+# -------------------------------------------------
+services:
+
+  # -----------------------------------------------
+  # SERVICE 1: Flask Web Application
+  # -----------------------------------------------
+  web:
+    # build: .
+    # -----------------------------------------------
+    # "build: ." tells Docker Compose to BUILD an
+    # image using the Dockerfile in the current
+    # directory (.). This is different from "image:"
+    # which pulls a pre-built image from Docker Hub.
+    #
+    # Use "build" for YOUR code (you need to build it).
+    # Use "image" for third-party software (already built).
+    # -----------------------------------------------
+    build: .
+
+    # ports: "5000:5000"
+    # -----------------------------------------------
+    # Map port 5000 on your computer (left side) to
+    # port 5000 inside the container (right side).
+    # Format: "HOST_PORT:CONTAINER_PORT"
+    #
+    # After this, you can open http://localhost:5000
+    # in your browser to see the app.
+    # -----------------------------------------------
+    ports:
+      - "5000:5000"
+
+    # environment:
+    # -----------------------------------------------
+    # Set environment variables inside the container.
+    # Our Flask app reads these to know how to connect
+    # to the PostgreSQL database.
+    #
+    # DB_HOST=db  <-- This is the KEY insight!
+    #   "db" is the SERVICE NAME of our PostgreSQL
+    #   container (defined below). Docker Compose
+    #   creates an internal network where each service
+    #   can be reached by its name. So "db" works
+    #   like a hostname (similar to "localhost", but
+    #   for the database container).
+    #
+    # The other variables must match what we set for
+    # the PostgreSQL container below.
+    # -----------------------------------------------
+    environment:
+      - DB_HOST=db
+      - POSTGRES_DB=bookstore
+      - POSTGRES_USER=myuser
+      - POSTGRES_PASSWORD=mypassword
+
+    # depends_on:
+    # -----------------------------------------------
+    # Start the "db" service BEFORE starting "web".
+    #
+    # IMPORTANT: depends_on only controls START ORDER.
+    # It does NOT wait until PostgreSQL is fully ready
+    # to accept connections. That's why our app.py has
+    # a retry/wait loop (wait_for_db function).
+    #
+    # Think of it like this:
+    #   depends_on = "start the db container first"
+    #   wait_for_db = "wait until db is actually ready"
+    # -----------------------------------------------
+    depends_on:
+      - db
+
+    # restart: always
+    # -----------------------------------------------
+    # If the container crashes, Docker will restart it
+    # automatically. This is useful in production to
+    # keep the app running even after unexpected errors.
+    #
+    # Options:
+    #   "no"             - never restart (default)
+    #   "always"         - always restart
+    #   "on-failure"     - restart only on error
+    #   "unless-stopped" - restart unless you manually stop it
+    # -----------------------------------------------
+    restart: always
+
+  # -----------------------------------------------
+  # SERVICE 2: PostgreSQL Database
+  # -----------------------------------------------
+  db:
+    # image: postgres:15-alpine
+    # -----------------------------------------------
+    # Use the official PostgreSQL image from Docker Hub.
+    # We don't need to "build" anything -- PostgreSQL
+    # is pre-built and ready to use.
+    #
+    # postgres:15-alpine means:
+    #   - postgres  = the official PostgreSQL image
+    #   - 15        = PostgreSQL version 15
+    #   - alpine    = based on Alpine Linux (very small,
+    #                 ~80 MB instead of ~400 MB)
+    #
+    # Always specify a version (like :15) instead of
+    # using :latest. This prevents surprise upgrades
+    # that might break your app.
+    # -----------------------------------------------
+    image: postgres:15-alpine
+
+    # environment:
+    # -----------------------------------------------
+    # PostgreSQL uses these environment variables to
+    # set itself up on first start:
+    #
+    # POSTGRES_USER     = create this database user
+    # POSTGRES_PASSWORD = set this password for the user
+    # POSTGRES_DB       = create this database
+    #
+    # These must MATCH what we set in the "web" service
+    # above, so our Flask app can connect successfully.
+    # -----------------------------------------------
+    environment:
+      - POSTGRES_USER=myuser
+      - POSTGRES_PASSWORD=mypassword
+      - POSTGRES_DB=bookstore
+
+    # ports: "5432:5432"
+    # -----------------------------------------------
+    # Map PostgreSQL's port to your computer.
+    # This is OPTIONAL -- the Flask container can
+    # reach the database through the internal Docker
+    # network without this port mapping.
+    #
+    # We expose it here so you can connect to the
+    # database from your computer using tools like:
+    #   - pgAdmin
+    #   - DBeaver
+    #   - psql command line
+    #   - Any database GUI
+    #
+    # If you don't need external access, you can
+    # remove this "ports" section for extra security.
+    # -----------------------------------------------
+    ports:
+      - "5432:5432"
+
+    # volumes:
+    # -----------------------------------------------
+    # Mount a named volume for data persistence.
+    #
+    # WITHOUT a volume: If you delete the container,
+    #   all your books data is GONE forever.
+    #
+    # WITH a volume: Data is stored outside the
+    #   container. Delete the container, recreate it,
+    #   and your books are still there!
+    #
+    # Format: volume_name:path_inside_container
+    #
+    # "postgres_data" = the volume name (defined below)
+    # "/var/lib/postgresql/data" = where PostgreSQL
+    #   stores its data files inside the container.
+    #   This is PostgreSQL's default data directory.
+    # -----------------------------------------------
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # restart: always
+    # -----------------------------------------------
+    # Auto-restart the database if it crashes.
+    # A database should always be running, so we use
+    # "always" to ensure it comes back after any crash.
+    # -----------------------------------------------
+    restart: always
+
+# -------------------------------------------------
+# volumes:
+# -------------------------------------------------
+# Declare named volumes used by our services.
+#
+# Named volumes are managed by Docker. They live
+# in a special Docker directory on your computer
+# (you don't need to know where exactly).
+#
+# Benefits of named volumes:
+#   - Data survives container deletion
+#   - Docker manages the storage location
+#   - Easy to back up: docker volume inspect postgres_data
+#   - Easy to delete: docker compose down -v
+#
+# WARNING: "docker compose down -v" deletes volumes
+# AND all data inside them! Use with caution!
+# -------------------------------------------------
+volumes:
+  postgres_data:

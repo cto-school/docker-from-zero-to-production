@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker Network Dashboard</title>
+
+    <!-- All CSS is inline to keep things simple -->
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* Dark terminal-like background */
+            background: #0a0e17;
+            font-family: 'Courier New', Consolas, monospace;
+            min-height: 100vh;
+            color: #33ff33;
+            padding: 30px;
+        }
+
+        /* Main container */
+        .dashboard {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Header section */
+        .header {
+            border: 1px solid #1a3a1a;
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #33ff33;
+            font-size: 26px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 10px rgba(51, 255, 51, 0.3);
+        }
+
+        .header .subtitle {
+            color: #669966;
+            font-size: 14px;
+        }
+
+        /* Network info card */
+        .info-card {
+            border: 1px solid #1a3a1a;
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .info-card h2 {
+            color: #00cc66;
+            font-size: 16px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #1a3a1a;
+        }
+
+        /* Terminal-style info rows */
+        .info-row {
+            display: flex;
+            padding: 8px 0;
+            border-bottom: 1px dashed #112211;
+            font-size: 14px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #669966;
+            width: 180px;
+            flex-shrink: 0;
+        }
+
+        .info-value {
+            color: #33ff33;
+            font-weight: bold;
+        }
+
+        /* Prompt prefix styling */
+        .prompt {
+            color: #00cc66;
+        }
+
+        .prompt::before {
+            content: "$ ";
+            color: #669966;
+        }
+
+        /* Quick links section */
+        .links-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .link-btn {
+            display: block;
+            padding: 16px;
+            background: #0d1117;
+            border: 1px solid #1a3a1a;
+            border-radius: 6px;
+            color: #33ff33;
+            text-decoration: none;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .link-btn:hover {
+            border-color: #33ff33;
+            background: #111a11;
+            box-shadow: 0 0 15px rgba(51, 255, 51, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .link-btn .path {
+            color: #00cc66;
+            font-size: 15px;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .link-btn .desc {
+            color: #557755;
+            font-size: 12px;
+        }
+
+        /* Network diagram section */
+        .diagram {
+            border: 1px solid #1a3a1a;
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .diagram h2 {
+            color: #00cc66;
+            font-size: 16px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #1a3a1a;
+        }
+
+        .diagram pre {
+            color: #33aa33;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #334433;
+            font-size: 12px;
+        }
+
+        /* Blinking cursor effect */
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: #33ff33;
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+            margin-left: 4px;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Responsive: stack grid on small screens */
+        @media (max-width: 600px) {
+            .links-grid {
+                grid-template-columns: 1fr;
+            }
+            .info-row {
+                flex-direction: column;
+                gap: 4px;
+            }
+            .info-label {
+                width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <div class="header">
+            <h1>&#x1F5A7; Docker Network Dashboard</h1>
+            <p class="subtitle">Part 9 -- Networking & Debugging</p>
+        </div>
+
+        <!-- Container Network Info -->
+        <div class="info-card">
+            <h2>> Container Network Info</h2>
+            <div class="info-row">
+                <span class="info-label">Hostname:</span>
+                <span class="info-value">{{ hostname }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">IP Address:</span>
+                <span class="info-value">{{ ip_address }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Status:</span>
+                <span class="info-value">Running <span class="cursor"></span></span>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="info-card">
+            <h2>> Quick Actions</h2>
+            <div class="links-grid">
+                <a href="/ping/app2" class="link-btn">
+                    <span class="path">/ping/app2</span>
+                    <span class="desc">Can this container reach app2?</span>
+                </a>
+                <a href="/ping/app3" class="link-btn">
+                    <span class="path">/ping/app3</span>
+                    <span class="desc">Can this container reach app3?</span>
+                </a>
+                <a href="/dns/google.com" class="link-btn">
+                    <span class="path">/dns/google.com</span>
+                    <span class="desc">Resolve google.com to IP</span>
+                </a>
+                <a href="/dns/app2" class="link-btn">
+                    <span class="path">/dns/app2</span>
+                    <span class="desc">Resolve app2 to IP</span>
+                </a>
+                <a href="/env" class="link-btn">
+                    <span class="path">/env</span>
+                    <span class="desc">View all environment variables</span>
+                </a>
+                <a href="/health" class="link-btn">
+                    <span class="path">/health</span>
+                    <span class="desc">Health check endpoint</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Network Diagram -->
+        <div class="diagram">
+            <h2>> Network Topology (docker-compose setup)</h2>
+            <pre>
+  frontend network                backend network
+ +-----------------+          +-----------------+
+ |                 |          |                 |
+ |  app1 -------- app2 ------- app3            |
+ |  (port 5001)   | (port 5002) | (port 5003)  |
+ |                 |          |                 |
+ +-----------------+          +-----------------+
+
+  app1 can reach app2      (same network)
+  app2 can reach app3      (same network)
+  app1 CANNOT reach app3   (different networks!)
+            </pre>
+        </div>
+
+        <!-- Footer -->
+        <p class="footer">
+            Part 9 &middot; Docker From Zero to Production
+        </p>
+    </div>
+</body>
+</html>

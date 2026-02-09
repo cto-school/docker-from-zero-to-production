@@ -1,0 +1,166 @@
+# -------------------------------------------------
+# Dockerfile.bad - The WRONG Way to Write a Dockerfile
+# Part 10: Multi-stage Builds & Image Optimization
+# -------------------------------------------------
+# This Dockerfile WORKS -- it builds and runs the
+# app just fine. But it does almost everything wrong.
+# We created it on purpose to show common mistakes.
+#
+# DO NOT use this in production!
+#
+# Build it:  docker build -f Dockerfile.bad -t app:bad .
+# Run it:    docker run -d -p 5000:5000 app:bad
+#
+# Then compare its size to the good/multistage versions.
+# -------------------------------------------------
+
+
+# -------------------------------------------------
+# MISTAKE 1: Using the full Python base image
+# -------------------------------------------------
+# python:3.11 is the FULL image. It includes:
+#   - The complete Debian operating system
+#   - C/C++ compilers (gcc, g++)
+#   - Development headers and libraries
+#   - Lots of tools we will never use
+#
+# Size: ~900 MB just for the base image!
+#
+# For a simple Flask app, we don't need any of that.
+# We should use python:3.11-slim (~150 MB) instead.
+# -------------------------------------------------
+FROM python:3.11
+
+
+# -------------------------------------------------
+# MISTAKE 2: Installing unnecessary system packages
+# -------------------------------------------------
+# We are installing vim, curl, wget, and git inside
+# the Docker image. Why is this bad?
+#
+#   1. Our Flask app doesn't need ANY of these tools.
+#   2. Each tool adds megabytes to the image.
+#   3. More installed software = more security
+#      vulnerabilities. Each package could have bugs
+#      that attackers can exploit.
+#   4. apt-get update downloads a package index that
+#      we don't clean up (see Mistake 3 below).
+#
+# If you need to debug inside a container, you can
+# install tools temporarily with "docker exec".
+# Don't bake them into the image permanently.
+# -------------------------------------------------
+RUN apt-get update && apt-get install -y \
+    vim \
+    curl \
+    wget \
+    git
+
+
+# -------------------------------------------------
+# MISTAKE 3: Not cleaning up apt cache
+# -------------------------------------------------
+# After apt-get install, Debian keeps downloaded
+# .deb package files in /var/lib/apt/lists/ and
+# /var/cache/apt/. These are cached so future
+# installs are faster. But inside a Docker image,
+# there IS no future install -- the image is built
+# once and done.
+#
+# Keeping this cache wastes 30-50 MB of space.
+#
+# The fix is to add this at the end of the RUN:
+#   && rm -rf /var/lib/apt/lists/*
+#
+# But we intentionally left it out here to show
+# the mistake.
+# -------------------------------------------------
+
+
+# -------------------------------------------------
+# MISTAKE 4: No WORKDIR set
+# -------------------------------------------------
+# Without WORKDIR, everything happens in the root
+# directory (/). This is messy and makes it hard to
+# find your application files. Always set a WORKDIR.
+# -------------------------------------------------
+
+
+# -------------------------------------------------
+# MISTAKE 5: Copying EVERYTHING at once (no layer caching)
+# -------------------------------------------------
+# We copy ALL files in one shot. This means:
+#
+#   - If you change app.py (which happens all the
+#     time during development), Docker sees that
+#     the COPY layer changed.
+#   - It invalidates the cache for this layer AND
+#     every layer after it.
+#   - pip install runs again from scratch, even
+#     though requirements.txt didn't change.
+#   - This makes rebuilds slow (30-60 seconds
+#     instead of 2-3 seconds).
+#
+# The fix: COPY requirements.txt first, run pip
+# install, THEN copy the rest of the code.
+# -------------------------------------------------
+COPY . /app
+
+
+# -------------------------------------------------
+# MISTAKE 6: pip install without --no-cache-dir
+# -------------------------------------------------
+# Without --no-cache-dir, pip saves downloaded
+# packages in a cache directory (~/.cache/pip).
+# This cache is useless inside a Docker image
+# because we will never run pip install again.
+# It just wastes 10-30 MB of space.
+# -------------------------------------------------
+RUN pip install -r /app/requirements.txt
+
+
+# -------------------------------------------------
+# MISTAKE 7: Running as root
+# -------------------------------------------------
+# By default, everything in a Docker container runs
+# as the root user. This is a security risk:
+#
+#   - If an attacker exploits a vulnerability in
+#     your app, they have root access inside the
+#     container.
+#   - Root inside a container can sometimes escape
+#     to the host system (container breakout).
+#   - Many files and processes are accessible that
+#     shouldn't be.
+#
+# The fix: Create a non-root user and switch to it
+# with the USER instruction. We intentionally skip
+# that here.
+# -------------------------------------------------
+
+
+EXPOSE 5000
+
+
+# -------------------------------------------------
+# MISTAKE 8: Using Flask's development server in production
+# -------------------------------------------------
+# Flask's built-in server (app.run()) is designed
+# for LOCAL DEVELOPMENT ONLY. The Flask docs say
+# this in big red letters. Here is why:
+#
+#   - It runs in a single thread (one request at a time)
+#   - It has no security hardening
+#   - It is slow under load
+#   - It can crash and not recover
+#
+# In production, you should use a WSGI server like
+# gunicorn, which:
+#   - Runs multiple worker processes
+#   - Handles many requests at once
+#   - Restarts crashed workers automatically
+#   - Is battle-tested for production traffic
+#
+# But here we use the dev server to show the mistake.
+# -------------------------------------------------
+CMD ["python", "/app/app.py"]

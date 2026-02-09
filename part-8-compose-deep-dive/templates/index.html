@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Dashboard</title>
+    <style>
+        /* -----------------------------------------
+           Dark dashboard theme with inline CSS.
+           No external CSS files needed -- keeps
+           the project simple for beginners.
+        ----------------------------------------- */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Header section */
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid #16213e;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            color: #e94560;
+            margin-bottom: 8px;
+        }
+
+        .header .env-badge {
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Green badge for development, orange for production */
+        .env-dev {
+            background-color: #0f3460;
+            color: #4ecca3;
+            border: 1px solid #4ecca3;
+        }
+
+        .env-prod {
+            background-color: #3d0c11;
+            color: #e94560;
+            border: 1px solid #e94560;
+        }
+
+        /* Grid layout for dashboard cards */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background-color: #16213e;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #0f3460;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card h2 {
+            font-size: 1rem;
+            color: #a0a0b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        /* Visit counter - big number display */
+        .counter-value {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: #4ecca3;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .counter-label {
+            font-size: 0.9rem;
+            color: #808090;
+        }
+
+        .counter-link {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background-color: #0f3460;
+            color: #4ecca3;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid #4ecca3;
+            transition: background-color 0.2s;
+        }
+
+        .counter-link:hover {
+            background-color: #4ecca3;
+            color: #16213e;
+        }
+
+        /* Health status indicators */
+        .health-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .health-item:last-child {
+            border-bottom: none;
+        }
+
+        .health-name {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .health-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Green dot for healthy, red for unhealthy */
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot-green {
+            background-color: #4ecca3;
+            box-shadow: 0 0 8px rgba(78, 204, 163, 0.5);
+        }
+
+        .dot-red {
+            background-color: #e94560;
+            box-shadow: 0 0 8px rgba(233, 69, 96, 0.5);
+        }
+
+        .status-text-green {
+            color: #4ecca3;
+        }
+
+        .status-text-red {
+            color: #e94560;
+        }
+
+        /* Config table */
+        .config-section {
+            background-color: #16213e;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #0f3460;
+            margin-bottom: 30px;
+        }
+
+        .config-section h2 {
+            font-size: 1rem;
+            color: #a0a0b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .config-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .config-table tr {
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .config-table tr:last-child {
+            border-bottom: none;
+        }
+
+        .config-table td {
+            padding: 10px 12px;
+            font-size: 0.9rem;
+        }
+
+        .config-key {
+            color: #e94560;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            width: 40%;
+        }
+
+        .config-value {
+            color: #4ecca3;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* API links section */
+        .api-links {
+            text-align: center;
+            padding: 20px 0;
+            color: #808090;
+            font-size: 0.85rem;
+        }
+
+        .api-links a {
+            color: #4ecca3;
+            text-decoration: none;
+            margin: 0 10px;
+            padding: 6px 12px;
+            border: 1px solid #0f3460;
+            border-radius: 4px;
+            transition: border-color 0.2s;
+        }
+
+        .api-links a:hover {
+            border-color: #4ecca3;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            color: #505060;
+            font-size: 0.8rem;
+            border-top: 1px solid #16213e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- Header: App name and environment badge -->
+        <div class="header">
+            <h1>{{ app_name }}</h1>
+            {% if app_env == "production" %}
+                <span class="env-badge env-prod">{{ app_env }}</span>
+            {% else %}
+                <span class="env-badge env-dev">{{ app_env }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Dashboard cards -->
+        <div class="dashboard">
+
+            <!-- Card 1: Visit Counter -->
+            <div class="card">
+                <h2>Visit Counter</h2>
+                <div class="counter-value">{{ visit_count }}</div>
+                <div class="counter-label">total visits recorded in Redis</div>
+                <a href="/counter" class="counter-link">Increment Counter</a>
+            </div>
+
+            <!-- Card 2: Service Health -->
+            <div class="card">
+                <h2>Service Health</h2>
+
+                <div class="health-item">
+                    <span class="health-name">PostgreSQL</span>
+                    <span class="health-status">
+                        {% if db_healthy %}
+                            <span class="dot dot-green"></span>
+                            <span class="status-text-green">Connected</span>
+                        {% else %}
+                            <span class="dot dot-red"></span>
+                            <span class="status-text-red">Disconnected</span>
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="health-item">
+                    <span class="health-name">Redis</span>
+                    <span class="health-status">
+                        {% if redis_healthy %}
+                            <span class="dot dot-green"></span>
+                            <span class="status-text-green">Connected</span>
+                        {% else %}
+                            <span class="dot dot-red"></span>
+                            <span class="status-text-red">Disconnected</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Configuration Table -->
+        <div class="config-section">
+            <h2>Active Configuration</h2>
+            <table class="config-table">
+                {% for key, value in config.items() %}
+                <tr>
+                    <td class="config-key">{{ key }}</td>
+                    <td class="config-value">{{ value }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <!-- API Links -->
+        <div class="api-links">
+            Available endpoints:
+            <a href="/">/</a>
+            <a href="/health">/health</a>
+            <a href="/counter">/counter</a>
+            <a href="/api/config">/api/config</a>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            Part 8: Docker Compose Deep Dive | Docker From Zero to Production
+        </div>
+
+    </div>
+</body>
+</html>

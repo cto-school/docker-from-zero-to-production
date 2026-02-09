@@ -1,0 +1,56 @@
+# -------------------------------------------------
+# .dockerignore - Files Docker should NOT copy
+# -------------------------------------------------
+# When you run "docker build", Docker sends all
+# files in the current directory to the Docker
+# daemon. This is called the "build context".
+#
+# .dockerignore works like .gitignore -- it tells
+# Docker to skip certain files. This makes builds
+# faster and keeps the image smaller.
+# -------------------------------------------------
+
+# Git files (not needed in the image)
+.git
+.gitignore
+
+# Environment files (secrets should NOT be in images!)
+.env
+.env.example
+.env.local
+
+# Docker files (no need to copy these into the image)
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Python cache files
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment (we install fresh in the image)
+venv/
+.venv/
+env/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation (not needed at runtime)
+README.md
+LICENSE
+
+# Test files (not needed in production image)
+tests/
+*.test.py

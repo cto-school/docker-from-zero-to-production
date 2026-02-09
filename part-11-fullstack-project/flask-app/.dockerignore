@@ -1,0 +1,51 @@
+# -------------------------------------------------
+# .dockerignore - Files to exclude from Docker build
+# Part 11: Full-Stack Docker Project
+# -------------------------------------------------
+# This file works like .gitignore but for Docker.
+# Any files listed here will NOT be copied into the
+# Docker image during the build. This:
+#   - Makes the image smaller
+#   - Speeds up the build
+#   - Prevents sensitive files from ending up in the image
+# -------------------------------------------------
+
+# Python bytecode and cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Virtual environment (we install deps fresh in the image)
+venv/
+.venv/
+env/
+.env
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git files (not needed in the image)
+.git/
+.gitignore
+
+# Docker files (no need to copy Dockerfile into image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation
+*.md
+LICENSE
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test files
+tests/
+*.test.py

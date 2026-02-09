@@ -1,0 +1,73 @@
+# -------------------------------------------------
+# Dockerfile.optimized for Part 4
+# An optimized version of our Dockerfile.
+# Compare this with the regular Dockerfile to see
+# what changed and WHY.
+# -------------------------------------------------
+
+# OPTIMIZATION 1: Use Alpine instead of Slim.
+#
+# python:3.11-alpine is based on Alpine Linux, which
+# is an extremely tiny Linux distribution (~5 MB).
+#
+# Size comparison:
+#   python:3.11       = ~1.0 GB  (full version)
+#   python:3.11-slim  = ~150 MB  (no extra tools)
+#   python:3.11-alpine = ~50 MB  (smallest possible)
+#
+# WHY? Smaller image = faster download, faster deploy,
+# less disk space, smaller attack surface (more secure).
+FROM python:3.11-alpine
+
+# Labels stay the same. They add zero size to the image.
+LABEL maintainer="your-name@example.com"
+LABEL description="Part 4 - Docker Images Deep Dive (Optimized)"
+LABEL version="1.0"
+
+# Set working directory (same as before).
+WORKDIR /app
+
+# OPTIMIZATION 2: Copy files in the right order.
+#
+# Docker caches each layer. If a layer has not changed,
+# Docker reuses the cached version instead of rebuilding.
+#
+# RULE: Copy things that change LESS often first,
+#       and things that change MORE often last.
+#
+# config.txt rarely changes -> copy it first.
+# app.py changes often      -> copy it last.
+#
+# This way, when you edit app.py, Docker only rebuilds
+# from the "COPY app.py ." step onward. Everything
+# above it is served from cache. This makes rebuilds
+# MUCH faster.
+COPY config.txt .
+COPY app.py .
+
+# OPTIMIZATION 3: If we had pip packages, we would do:
+#
+#   COPY requirements.txt .
+#   RUN pip install --no-cache-dir -r requirements.txt
+#   COPY . .
+#
+# This way, pip install is cached unless requirements.txt
+# changes. We do NOT have pip packages in this demo,
+# but this is the pattern you should always follow.
+
+# Same CMD as before.
+CMD ["python", "app.py"]
+
+# -------------------------------------------------
+# SUMMARY OF OPTIMIZATIONS:
+#
+# 1. Alpine base   -> Image is ~100 MB smaller
+# 2. Layer order   -> Rebuilds are faster (cache!)
+# 3. .dockerignore -> Keeps junk out of the image
+#                     (see .dockerignore file)
+#
+# TRY IT: Build both and compare sizes:
+#   docker build -t demo:regular .
+#   docker build -t demo:optimized -f Dockerfile.optimized .
+#   docker images | grep demo
+# -------------------------------------------------

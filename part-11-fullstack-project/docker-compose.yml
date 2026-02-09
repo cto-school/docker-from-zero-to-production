@@ -1,0 +1,183 @@
+# -------------------------------------------------
+# docker-compose.yml - Full-Stack Docker Project
+# Part 11: Flask + PostgreSQL + Nginx
+# -------------------------------------------------
+# This file defines our complete 3-tier architecture:
+#
+#   1. nginx   - Reverse proxy (public-facing, port 80)
+#   2. web     - Flask application (internal, port 5000)
+#   3. db      - PostgreSQL database (internal, port 5432)
+#
+# Traffic flow:
+#   User -> Nginx (:80) -> Flask (:5000) -> PostgreSQL (:5432)
+#
+# IMPORTANT: Only Nginx's port 80 is published to the host.
+# Flask and PostgreSQL are internal-only -- they cannot be
+# accessed directly from outside. All traffic MUST go
+# through Nginx. This is exactly how production apps work.
+# -------------------------------------------------
+
+services:
+
+  # =========================================
+  # SERVICE 1: Nginx (Reverse Proxy)
+  # =========================================
+  # Nginx is the ONLY service exposed to the outside.
+  # It receives all incoming requests on port 80 and
+  # forwards them to the Flask app on port 5000.
+  #
+  # "depends_on: web" means Docker Compose starts the
+  # web service before starting Nginx. However, this
+  # only waits for the CONTAINER to start, not for
+  # Flask to be ready. That's why we also have the
+  # "condition: service_healthy" check.
+  # =========================================
+  nginx:
+    # Build the Nginx image from our custom Dockerfile
+    build: ./nginx
+    container_name: notes-nginx
+    ports:
+      # Publish port 80 to the host machine.
+      # This is the ONLY published port in the entire stack.
+      # Visit http://localhost (port 80) to access the app.
+      - "80:80"
+    depends_on:
+      web:
+        # Wait for Flask to be healthy before starting Nginx.
+        # This prevents Nginx from returning 502 Bad Gateway
+        # because Flask isn't ready yet.
+        condition: service_healthy
+    networks:
+      - notes-network
+    restart: always
+
+  # =========================================
+  # SERVICE 2: Flask Web Application
+  # =========================================
+  # The Flask app is the core of our application.
+  # It handles all business logic, renders HTML pages,
+  # and provides the JSON API.
+  #
+  # NOTICE: We use "expose" (not "ports") for port 5000.
+  #   - "expose" makes the port available to OTHER
+  #     containers on the same network (Nginx can reach it).
+  #   - "ports" would publish it to the host machine.
+  #   We do NOT want Flask accessible from outside --
+  #   all traffic must go through Nginx.
+  # =========================================
+  web:
+    # Build the Flask image from our multi-stage Dockerfile
+    build: ./flask-app
+    container_name: notes-web
+    expose:
+      # Make port 5000 available to other containers ONLY.
+      # This port is NOT accessible from the host machine.
+      # Nginx connects to this port internally.
+      - "5000"
+    depends_on:
+      db:
+        # Wait for PostgreSQL to be healthy before starting Flask.
+        # Even though Flask has its own retry logic, this
+        # prevents unnecessary retry loops.
+        condition: service_healthy
+    env_file:
+      # Load environment variables from the .env file.
+      # This passes database credentials, Flask config, etc.
+      # to the container without hardcoding them in this file.
+      - .env
+    healthcheck:
+      # Docker periodically hits the /health endpoint to
+      # check if Flask is alive and connected to the database.
+      # If the health check fails, Docker marks the container
+      # as "unhealthy" and can restart it (restart: always).
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s      # Check every 30 seconds
+      timeout: 10s       # Give up if no response in 10 seconds
+      retries: 3         # Mark unhealthy after 3 consecutive failures
+      start_period: 40s  # Wait 40 seconds before first check (startup grace period)
+    networks:
+      - notes-network
+    restart: always
+
+  # =========================================
+  # SERVICE 3: PostgreSQL Database
+  # =========================================
+  # PostgreSQL stores all our notes data persistently.
+  # The data is stored in a named volume (pgdata) so
+  # it survives container restarts and recreations.
+  #
+  # No ports are published -- the database is only
+  # accessible from other containers on the same network.
+  # This is a critical security practice: never expose
+  # your database directly to the internet.
+  # =========================================
+  db:
+    # Use the official PostgreSQL 15 image with Alpine Linux.
+    # Alpine makes the image much smaller (~80MB vs ~380MB).
+    image: postgres:15-alpine
+    container_name: notes-db
+    environment:
+      # These environment variables are used by the official
+      # PostgreSQL image to create a database and user on
+      # first startup. They only take effect the FIRST time
+      # the container runs (when the volume is empty).
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Named volume for persistent data storage.
+      # "pgdata:/var/lib/postgresql/data" mounts the named
+      # volume "pgdata" at PostgreSQL's data directory.
+      #
+      # This means:
+      #   - Data survives: docker compose down
+      #   - Data survives: docker compose restart
+      #   - Data is DELETED by: docker compose down -v (the -v flag)
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # pg_isready is a PostgreSQL utility that checks if
+      # the database server is ready to accept connections.
+      # Docker uses this to determine when PostgreSQL is healthy.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s      # Check every 10 seconds
+      timeout: 5s        # Give up if no response in 5 seconds
+      retries: 5         # Mark unhealthy after 5 consecutive failures
+      start_period: 30s  # Wait 30 seconds before first check
+    networks:
+      - notes-network
+    restart: always
+
+
+# =========================================
+# VOLUMES
+# =========================================
+# Named volumes are managed by Docker. They persist
+# data independently of container lifecycle.
+#
+# "pgdata" stores all PostgreSQL data files. As long as
+# this volume exists, your notes are safe -- even if you
+# destroy and recreate the containers.
+#
+# To delete the volume (AND ALL DATA):
+#   docker compose down -v
+# =========================================
+volumes:
+  pgdata:
+    name: notes-pgdata
+
+# =========================================
+# NETWORKS
+# =========================================
+# A custom bridge network for our three services.
+# All containers on this network can reach each other
+# using their service names as hostnames:
+#   - "nginx" can reach "web" at http://web:5000
+#   - "web" can reach "db" at db:5432
+#
+# Containers NOT on this network cannot reach our services.
+# This provides network isolation and security.
+# =========================================
+networks:
+  notes-network:
+    name: notes-network
+    driver: bridge

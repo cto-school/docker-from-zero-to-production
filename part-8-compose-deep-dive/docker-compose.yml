@@ -1,0 +1,407 @@
+# ===================================================
+# docker-compose.yml - Part 8: Compose Deep Dive
+# ===================================================
+# This is the BASE compose file. It defines all
+# three services our app needs:
+#
+#   1. web   - Our Flask application
+#   2. db    - PostgreSQL database
+#   3. redis - Redis cache / counter
+#
+# We use MANY compose features here. Each one is
+# explained in detail with comments.
+#
+# USAGE:
+#   docker compose up --build
+#
+# Or with an override file:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# ===================================================
+
+
+# -------------------------------------------------
+# SERVICES
+# -------------------------------------------------
+# Services are the containers Docker Compose will
+# create and manage. Each service becomes one
+# running container (or more, if you scale it).
+# -------------------------------------------------
+services:
+
+  # ===============================================
+  # SERVICE 1: web (our Flask application)
+  # ===============================================
+  web:
+    # -------------------------------------------
+    # BUILD
+    # -------------------------------------------
+    # "build: ." means "build a Docker image from
+    # the Dockerfile in the current directory."
+    # This is the same as running:
+    #   docker build -t something .
+    # but Compose does it for you automatically.
+    # -------------------------------------------
+    build: .
+
+    # -------------------------------------------
+    # CONTAINER NAME
+    # -------------------------------------------
+    # By default, Compose names containers like:
+    #   part-8-compose-deep-dive-web-1
+    # container_name lets you set a custom name.
+    # This makes it easier to reference in logs
+    # and docker commands.
+    #
+    # WARNING: If you set container_name, you
+    # cannot scale this service (--scale web=3)
+    # because names must be unique. Remove this
+    # line if you want to scale.
+    # -------------------------------------------
+    container_name: compose-deep-dive-web
+
+    # -------------------------------------------
+    # PORTS
+    # -------------------------------------------
+    # Maps port 5000 on your machine to port 5000
+    # inside the container.
+    #
+    # Format: "HOST_PORT:CONTAINER_PORT"
+    #
+    # After running, visit http://localhost:5000
+    # -------------------------------------------
+    ports:
+      - "5000:5000"
+
+    # -------------------------------------------
+    # ENV_FILE
+    # -------------------------------------------
+    # Instead of listing every environment variable
+    # in this file, we point to a .env file.
+    #
+    # The .env file contains all our variables in
+    # KEY=VALUE format. This keeps the compose file
+    # clean and makes it easy to change settings
+    # without editing docker-compose.yml.
+    #
+    # You can list multiple files:
+    #   env_file:
+    #     - .env
+    #     - .env.local
+    #
+    # Later files override earlier ones.
+    # -------------------------------------------
+    env_file:
+      - .env
+
+    # -------------------------------------------
+    # DEPENDS_ON with HEALTHCHECK CONDITIONS
+    # -------------------------------------------
+    # depends_on controls startup order.
+    #
+    # WITHOUT conditions (basic):
+    #   depends_on:
+    #     - db
+    #     - redis
+    #   This only waits for the container to START.
+    #   But "started" does NOT mean "ready"!
+    #   PostgreSQL might take a few seconds to
+    #   initialize. If Flask connects too early,
+    #   it gets a "connection refused" error.
+    #
+    # WITH conditions (what we use):
+    #   depends_on:
+    #     db:
+    #       condition: service_healthy
+    #   This waits until the healthcheck PASSES.
+    #   Compose keeps checking the healthcheck and
+    #   only starts our web service after db and
+    #   redis are truly ready to accept connections.
+    #
+    # This is one of the most important features
+    # in Docker Compose. It prevents race conditions
+    # where your app starts before the database.
+    # -------------------------------------------
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    # -------------------------------------------
+    # RESTART POLICY
+    # -------------------------------------------
+    # What happens if the container crashes?
+    #
+    # - "no"             = Don't restart (default)
+    # - "always"         = Always restart
+    # - "on-failure"     = Only restart if it exits
+    #                      with a non-zero code
+    # - "unless-stopped" = Restart unless you ran
+    #                      docker stop manually
+    #
+    # "unless-stopped" is a good default for
+    # development. Use "always" in production.
+    # -------------------------------------------
+    restart: unless-stopped
+
+    # -------------------------------------------
+    # NETWORKS
+    # -------------------------------------------
+    # By default, Compose creates one network and
+    # connects all services to it. We define our
+    # own named network for clarity.
+    #
+    # All services on the same network can talk
+    # to each other using their SERVICE NAME as
+    # the hostname. So our Flask app can connect
+    # to "db" and "redis" -- Compose resolves
+    # those names to the right container IPs.
+    # -------------------------------------------
+    networks:
+      - app-network
+
+    # -------------------------------------------
+    # RESOURCE LIMITS (deploy block)
+    # -------------------------------------------
+    # You can limit how much CPU and memory a
+    # container can use. This prevents one service
+    # from eating all your computer's resources.
+    #
+    # Without limits: if your app has a memory
+    # leak, it could consume ALL your RAM and
+    # crash your entire system.
+    #
+    # With limits: the container is stopped if it
+    # exceeds the memory limit. Much safer.
+    #
+    # memory: "256m" = 256 megabytes maximum
+    # cpus: "0.5"    = half of one CPU core
+    #
+    # NOTE: The deploy block works with
+    #   docker compose up
+    # in modern Docker Compose (V2). In older
+    # versions, you needed --compatibility flag.
+    # -------------------------------------------
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          cpus: "0.50"
+        reservations:
+          memory: 128m
+          cpus: "0.25"
+
+
+  # ===============================================
+  # SERVICE 2: db (PostgreSQL database)
+  # ===============================================
+  db:
+    # -------------------------------------------
+    # IMAGE
+    # -------------------------------------------
+    # Instead of building from a Dockerfile, we
+    # pull a ready-made image from Docker Hub.
+    #
+    # postgres:15-alpine uses Alpine Linux as the
+    # base, which is much smaller than the default
+    # Debian-based image (~80 MB vs ~380 MB).
+    # -------------------------------------------
+    image: postgres:15-alpine
+
+    container_name: compose-deep-dive-db
+
+    # -------------------------------------------
+    # ENVIRONMENT VARIABLES
+    # -------------------------------------------
+    # PostgreSQL's official Docker image reads
+    # these variables on first startup to create
+    # the default database, user, and password.
+    #
+    # We use ${VAR_NAME} syntax to reference
+    # variables from the .env file. This way the
+    # values are defined in ONE place (.env) and
+    # used by both the Flask app and PostgreSQL.
+    #
+    # HOW VARIABLE SUBSTITUTION WORKS:
+    #   ${DB_USER} tells Compose: "Look up DB_USER
+    #   in the .env file (or shell environment)
+    #   and put its value here."
+    #
+    # So if .env has DB_USER=admin, then
+    # POSTGRES_USER becomes "admin".
+    # -------------------------------------------
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+
+    # -------------------------------------------
+    # VOLUMES (Named Volume)
+    # -------------------------------------------
+    # PostgreSQL stores data in /var/lib/postgresql/data.
+    # Without a volume, this data is LOST when the
+    # container is removed.
+    #
+    # We mount a named volume called "postgres_data"
+    # to this path. Docker manages named volumes --
+    # the data persists even after "docker compose down".
+    #
+    # To delete the volume too, use:
+    #   docker compose down -v
+    #
+    # Named volumes vs bind mounts:
+    #   Named volume: Docker manages it. You don't
+    #     pick the location on disk. Best for data
+    #     that Docker manages (databases, caches).
+    #   Bind mount: You pick the exact folder on
+    #     your host machine. Best for source code
+    #     you want to edit on your machine.
+    # -------------------------------------------
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # -------------------------------------------
+    # PORTS
+    # -------------------------------------------
+    # We expose port 5432 so you can connect to
+    # the database from your host machine using
+    # tools like pgAdmin or psql.
+    #
+    # In production, you might NOT expose this
+    # port to keep the database private.
+    # -------------------------------------------
+    ports:
+      - "5432:5432"
+
+    # -------------------------------------------
+    # HEALTHCHECK
+    # -------------------------------------------
+    # A healthcheck tells Docker how to test if
+    # the service is truly READY, not just running.
+    #
+    # pg_isready is a PostgreSQL utility that
+    # checks if the server is accepting connections.
+    #
+    # test:     The command to run. If it returns
+    #           exit code 0, the service is healthy.
+    # interval: How often to run the check (10s).
+    # timeout:  How long to wait for the check to
+    #           finish before counting it as failed.
+    # retries:  How many consecutive failures before
+    #           marking the service as "unhealthy".
+    #
+    # Timeline example:
+    #   0s  - Container starts
+    #   10s - First health check (might fail, DB
+    #         still initializing)
+    #   20s - Second check (might pass now)
+    #   If 5 checks fail in a row, status becomes
+    #   "unhealthy".
+    # -------------------------------------------
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+    networks:
+      - app-network
+
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          cpus: "0.50"
+
+
+  # ===============================================
+  # SERVICE 3: redis (in-memory data store)
+  # ===============================================
+  redis:
+    # -------------------------------------------
+    # Redis is an in-memory key-value store.
+    # Think of it as a super-fast dictionary.
+    # We use it to store our visit counter.
+    #
+    # redis:7-alpine is small and fast.
+    # -------------------------------------------
+    image: redis:7-alpine
+
+    container_name: compose-deep-dive-redis
+
+    # -------------------------------------------
+    # PORTS
+    # -------------------------------------------
+    # Redis default port is 6379.
+    # We expose it for debugging with redis-cli.
+    # -------------------------------------------
+    ports:
+      - "6379:6379"
+
+    # -------------------------------------------
+    # HEALTHCHECK
+    # -------------------------------------------
+    # redis-cli ping sends a PING command to Redis.
+    # If Redis is ready, it responds with PONG
+    # and the check passes (exit code 0).
+    # -------------------------------------------
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+    networks:
+      - app-network
+
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+          cpus: "0.25"
+
+
+# ===================================================
+# VOLUMES
+# ===================================================
+# Named volumes must be declared here at the top
+# level. Docker Compose creates and manages them.
+#
+# To see all volumes:
+#   docker volume ls
+#
+# To inspect a volume:
+#   docker volume inspect part-8-compose-deep-dive_postgres_data
+#
+# To delete all volumes for this project:
+#   docker compose down -v
+# ===================================================
+volumes:
+  postgres_data:
+
+
+# ===================================================
+# NETWORKS
+# ===================================================
+# We define a custom network called "app-network".
+# All three services are connected to it.
+#
+# Benefits of a custom network:
+#   1. Services can reach each other by name
+#      (e.g., "db" resolves to the db container).
+#   2. Services are isolated from other Compose
+#      projects running on your machine.
+#   3. You can see the network with:
+#      docker network ls
+#
+# The "bridge" driver is the default for single-host
+# networking. It creates an isolated network on
+# your machine.
+# ===================================================
+networks:
+  app-network:
+    driver: bridge

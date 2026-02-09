@@ -1,0 +1,110 @@
+# ===================================================
+# docker-compose.dev.yml - Development Override
+# ===================================================
+# This is an OVERRIDE file. It does NOT work alone.
+# You use it together with the base compose file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# HOW OVERRIDES WORK:
+# -------------------
+# Docker Compose reads the base file first, then
+# applies the override file ON TOP of it. Think
+# of it like layers:
+#
+#   Base file:     build: .
+#                  ports: ["5000:5000"]
+#
+#   Override adds: volumes: [".:/app"]
+#                  environment: [DEBUG=true]
+#
+#   Final result:  build: .
+#                  ports: ["5000:5000"]
+#                  volumes: [".:/app"]
+#                  environment: [DEBUG=true]
+#
+# MERGE RULES:
+#   - Single values (image, container_name) are
+#     REPLACED by the override.
+#   - List values (ports, volumes, environment) are
+#     MERGED -- override values are added to the
+#     base list.
+#   - If the same key exists in both, the override
+#     wins.
+#
+# WHY USE OVERRIDE FILES?
+# -----------------------
+# Your base file has the common settings. Then:
+#   - dev override adds debug tools, bind mounts
+#   - prod override adds stricter settings
+#
+# This avoids duplicating the entire file for
+# each environment.
+# ===================================================
+
+services:
+
+  web:
+    # -------------------------------------------
+    # BIND MOUNT for live reload
+    # -------------------------------------------
+    # ".:/app" mounts the current directory on your
+    # HOST machine into /app in the container.
+    #
+    # This means when you edit app.py on your
+    # computer, the change is instantly visible
+    # inside the container. Combined with Flask's
+    # debug mode (auto-reload), you see changes
+    # without rebuilding the image!
+    #
+    # This is the #1 reason to use a dev override.
+    # In production, you NEVER use bind mounts --
+    # the code is baked into the image.
+    # -------------------------------------------
+    volumes:
+      - .:/app
+
+    # -------------------------------------------
+    # ENVIRONMENT OVERRIDES
+    # -------------------------------------------
+    # These values override (or add to) whatever
+    # is set in the .env file.
+    #
+    # DEBUG=true enables Flask's debug mode:
+    #   - Auto-reload when code changes
+    #   - Detailed error pages in the browser
+    #   - Never use this in production!
+    # -------------------------------------------
+    environment:
+      - APP_ENV=development
+      - DEBUG=true
+
+    # -------------------------------------------
+    # EXTRA PORTS for debugging
+    # -------------------------------------------
+    # In development, we might want to open extra
+    # ports for debugging tools. Port 5678 is
+    # commonly used by debugpy (Python debugger).
+    #
+    # This is MERGED with ports from the base file,
+    # so we get both 5000:5000 AND 5678:5678.
+    # -------------------------------------------
+    ports:
+      - "5678:5678"
+
+  # -------------------------------------------
+  # Database: expose port for direct access
+  # -------------------------------------------
+  # In dev, we want to connect to the database
+  # from tools on our machine (like pgAdmin,
+  # DBeaver, or psql). The base file already
+  # exposes 5432 -- no changes needed here.
+  # -------------------------------------------
+
+  # -------------------------------------------
+  # Redis: expose port for direct access
+  # -------------------------------------------
+  # In dev, we might want to use redis-cli from
+  # our machine to inspect data. The base file
+  # already exposes 6379.
+  # -------------------------------------------

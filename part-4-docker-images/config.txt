@@ -1,0 +1,8 @@
+# -------------------------------------------------
+# Configuration file for our Docker Image Demo app
+# This file is copied into the image at build time.
+# -------------------------------------------------
+
+app_name=DockerImageDemo
+version=1.0
+message=Learning Docker Images is fun!

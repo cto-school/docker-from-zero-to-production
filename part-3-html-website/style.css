@@ -1,0 +1,103 @@
+/* ============================================
+   CSS for Docker Learner Portfolio Page
+   Clean, modern, beginner-friendly styling
+   ============================================ */
+
+/* ---------- Reset & Base Styles ---------- */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.7;
+    color: #333333;
+    background-color: #f5f5f5;
+}
+
+/* ---------- Header ---------- */
+
+header {
+    background-color: #1e293b;
+    color: #ffffff;
+    text-align: center;
+    padding: 60px 20px;
+}
+
+header h1 {
+    font-size: 2.8rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+header .tagline {
+    font-size: 1.15rem;
+    color: #94a3b8;
+    font-style: italic;
+}
+
+/* ---------- Main Content ---------- */
+
+main {
+    max-width: 750px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+/* ---------- Sections ---------- */
+
+section {
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 35px 40px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+section h2 {
+    font-size: 1.6rem;
+    color: #1e293b;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid #3b82f6;
+    display: inline-block;
+}
+
+section p {
+    font-size: 1.05rem;
+    color: #555555;
+    margin-bottom: 12px;
+}
+
+/* ---------- Skills List ---------- */
+
+.skills ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 10px;
+}
+
+.skills ul li {
+    background-color: #eff6ff;
+    color: #1e40af;
+    font-size: 1.05rem;
+    font-weight: 600;
+    padding: 12px 20px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border-left: 4px solid #3b82f6;
+}
+
+/* ---------- Footer ---------- */
+
+footer {
+    background-color: #1e293b;
+    color: #94a3b8;
+    text-align: center;
+    padding: 25px 20px;
+    margin-top: 20px;
+    font-size: 0.95rem;
+}

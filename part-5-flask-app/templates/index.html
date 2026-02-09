@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask Docker Demo</title>
+
+    <!-- All CSS is inline to keep things simple (no separate file needed) -->
+    <style>
+        /* Reset default margins and set full height */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* Gradient background from blue to purple */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* The centered white card */
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 50px 40px;
+            max-width: 550px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        /* Docker whale emoji at the top */
+        .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #2d3748;
+            font-size: 28px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        /* Server time display */
+        .time-box {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 30px;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .time-box strong {
+            color: #2d3748;
+        }
+
+        /* Navigation links */
+        .links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .links a {
+            display: block;
+            padding: 14px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .links a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .link-about {
+            background: #ebf8ff;
+            color: #2b6cb0;
+            border: 1px solid #bee3f8;
+        }
+
+        .link-greet {
+            background: #f0fff4;
+            color: #276749;
+            border: 1px solid #c6f6d5;
+        }
+
+        .link-code {
+            color: #805ad5;
+            font-size: 13px;
+            font-weight: normal;
+            margin-top: 10px;
+        }
+
+        /* Small footer text */
+        .footer {
+            margin-top: 30px;
+            color: #a0aec0;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <!-- Header -->
+        <div class="icon">&#x1F433;</div>
+        <h1>Welcome to Dockerized Flask!</h1>
+        <p class="subtitle">
+            This Flask application is running inside a Docker container.
+            Everything it needs &mdash; Python, Flask, and the app code &mdash;
+            is packaged together in one neat image.
+        </p>
+
+        <!-- Current server time (passed from app.py) -->
+        <div class="time-box">
+            <strong>Server Time:</strong> {{ current_time }}
+        </div>
+
+        <!-- Links to other routes -->
+        <div class="links">
+            <a href="/about" class="link-about">
+                /about &mdash; See app info as JSON
+            </a>
+            <a href="/greet/YourName" class="link-greet">
+                /greet/YourName &mdash; Get a personal greeting
+            </a>
+        </div>
+
+        <a href="https://flask.palletsprojects.com/" target="_blank" class="link-code">
+            Learn more about Flask
+        </a>
+
+        <!-- Footer -->
+        <p class="footer">
+            Part 5 &middot; Docker From Zero to Production
+        </p>
+    </div>
+</body>
+</html>

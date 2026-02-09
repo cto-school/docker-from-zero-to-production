@@ -1,0 +1,53 @@
+# -------------------------------------------------
+# .dockerignore for Part 4: Docker Images Deep Dive
+#
+# This file tells Docker which files to IGNORE when
+# building an image. It works just like .gitignore.
+#
+# WHY does this matter?
+# When you run "docker build .", Docker sends ALL
+# files in your project folder to the Docker engine.
+# This is called the "build context". If you have
+# big or unnecessary files, the build is slower and
+# the image may be bigger than needed.
+# -------------------------------------------------
+
+# Python cache files.
+# Python creates these automatically when you run code.
+# They are not needed inside the container.
+__pycache__
+*.pyc
+*.pyo
+
+# Git folder.
+# Your version control history is not needed in the image.
+# It can also be very large in big projects.
+.git
+.gitignore
+
+# Environment variable files.
+# .env files often contain SECRETS (passwords, API keys).
+# NEVER put secrets inside a Docker image!
+.env
+.env.local
+.env.production
+
+# README and documentation.
+# Documentation is for humans reading the repo.
+# The container does not need it.
+README.md
+LICENSE
+
+# Dockerfiles themselves.
+# The Dockerfile is the recipe, not an ingredient.
+# It does not need to be inside the image.
+Dockerfile
+Dockerfile.*
+
+# Editor and OS junk files.
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

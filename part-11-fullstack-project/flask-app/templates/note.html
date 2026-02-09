@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ note.title }} - Notes App</title>
+    <style>
+        /* -----------------------------------------
+           Same purple/white theme as index.html.
+           Shared styles are duplicated here to keep
+           each template self-contained (no external
+           CSS files to manage).
+        ----------------------------------------- */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0ecf5;
+            color: #2d2d2d;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* ---- Navigation ---- */
+        .nav {
+            margin-bottom: 30px;
+        }
+
+        .nav a {
+            color: #6c3fa0;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* ---- Note Detail Card ---- */
+        .note-detail {
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 36px;
+            box-shadow: 0 2px 12px rgba(108, 63, 160, 0.10);
+            border-top: 5px solid #6c3fa0;
+        }
+
+        .note-detail h1 {
+            font-size: 2rem;
+            color: #6c3fa0;
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+
+        .note-meta {
+            font-size: 0.9rem;
+            color: #999999;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eeeeee;
+        }
+
+        .note-meta .author {
+            color: #8b5dc8;
+            font-weight: 600;
+        }
+
+        .note-body {
+            color: #4a4a4a;
+            line-height: 1.8;
+            font-size: 1.05rem;
+            margin-bottom: 30px;
+            /* Preserve line breaks from the textarea */
+            white-space: pre-wrap;
+        }
+
+        /* ---- Buttons ---- */
+        .actions {
+            display: flex;
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid #eeeeee;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-back {
+            background-color: #6c3fa0;
+            color: #ffffff;
+        }
+
+        .btn-back:hover {
+            background-color: #5a3188;
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+            color: #ffffff;
+        }
+
+        .btn-danger:hover {
+            background-color: #b82d3b;
+        }
+
+        /* ---- Footer ---- */
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #aaaaaa;
+            font-size: 0.85rem;
+            margin-top: 30px;
+        }
+
+        .footer a {
+            color: #8b5dc8;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ---- Responsive ---- */
+        @media (max-width: 600px) {
+            .note-detail {
+                padding: 24px;
+            }
+
+            .note-detail h1 {
+                font-size: 1.5rem;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ---- Back Navigation ---- -->
+        <div class="nav">
+            <a href="/">&larr; Back to All Notes</a>
+        </div>
+
+        <!-- ---- Note Detail ---- -->
+        <div class="note-detail">
+            <h1>{{ note.title }}</h1>
+
+            <div class="note-meta">
+                by <span class="author">{{ note.author }}</span>
+                &middot;
+                {{ note.created_at.strftime('%B %d, %Y at %I:%M %p') if note.created_at else 'Unknown date' }}
+            </div>
+
+            <div class="note-body">{{ note.content }}</div>
+
+            <div class="actions">
+                <a href="/" class="btn btn-back">Back to Home</a>
+                <a href="/delete/{{ note.id }}" class="btn btn-danger"
+                   onclick="return confirm('Are you sure you want to delete this note?')">
+                    Delete This Note
+                </a>
+            </div>
+        </div>
+
+        <!-- ---- Footer ---- -->
+        <div class="footer">
+            <p>
+                Docker From Zero to Production &middot;
+                <a href="/api/notes">JSON API</a> &middot;
+                <a href="/health">Health Check</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

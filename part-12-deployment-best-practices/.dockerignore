@@ -1,0 +1,59 @@
+# =============================================================================
+# .dockerignore - Files to exclude from the Docker build context
+# =============================================================================
+# Just like .gitignore tells git what to skip, .dockerignore tells Docker
+# what NOT to copy into the image. This makes builds faster and images smaller.
+# =============================================================================
+
+# --- Git ---
+.git
+.gitignore
+
+# --- GitHub Actions ---
+.github
+
+# --- Docker files (we don't need them INSIDE the container) ---
+Dockerfile
+docker-compose.yml
+docker-compose*.yml
+.dockerignore
+
+# --- Documentation ---
+README.md
+LICENSE
+*.md
+
+# --- Python cache files ---
+__pycache__
+*.py[cod]
+*$py.class
+*.pyo
+
+# --- Virtual environments ---
+venv
+.venv
+env
+.env
+
+# --- IDE / Editor files ---
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+
+# --- Test files ---
+tests
+test_*
+*.test.py
+
+# --- Logs ---
+*.log
+
+# --- Temporary files ---
+tmp
+temp

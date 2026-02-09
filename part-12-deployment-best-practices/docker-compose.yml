@@ -1,0 +1,50 @@
+# =============================================================================
+# Part 12 - Docker Compose for Local Testing
+# =============================================================================
+# Use this to test the production setup locally before deploying.
+#
+# Usage:
+#   docker compose up --build        (build and start)
+#   docker compose up -d             (start in background)
+#   docker compose down              (stop and remove)
+#   docker compose ps                (check health status)
+# =============================================================================
+
+services:
+  web:
+    # Build from the Dockerfile in this directory
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: "1.0.0"
+
+    # Container name for easy reference
+    container_name: deployment-demo
+
+    # Map port 5000 on your machine to port 5000 in the container
+    ports:
+      - "5000:5000"
+
+    # Environment variables (override defaults from Dockerfile)
+    environment:
+      - APP_VERSION=1.0.0
+      - ENVIRONMENT=development
+
+    # Healthcheck (matches the one in Dockerfile, but you can override here)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+    # Restart policy: always restart unless you manually stop it
+    restart: unless-stopped
+
+    # Resource limits (prevent runaway containers from eating all your RAM/CPU)
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"

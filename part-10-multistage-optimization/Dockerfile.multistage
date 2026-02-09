@@ -1,0 +1,160 @@
+# -------------------------------------------------
+# Dockerfile.multistage - Multi-stage Build
+# Part 10: Multi-stage Builds & Image Optimization
+# -------------------------------------------------
+# This Dockerfile uses TWO stages to build the
+# smallest possible image. Think of it like this:
+#
+# ANALOGY: Building a house
+#   Stage 1 (builder): You bring in heavy tools --
+#     cranes, cement mixers, scaffolding. You use
+#     them to build the house.
+#   Stage 2 (production): The house is done. You
+#     remove all the construction equipment. The
+#     final house doesn't include cranes or mixers.
+#     It's clean, small, and ready to live in.
+#
+# In Docker terms:
+#   Stage 1 (builder): Install all build tools and
+#     dependencies. Create a virtual environment.
+#   Stage 2 (production): Copy ONLY the virtual env
+#     (the finished product) into a clean, minimal
+#     image. Throw away the build tools.
+#
+# Build it:  docker build -f Dockerfile.multistage -t app:multi .
+# Run it:    docker run -d -p 5000:5000 app:multi
+# -------------------------------------------------
+
+
+# ===================================================
+# STAGE 1: BUILDER
+# ===================================================
+# This stage installs all Python dependencies into
+# a virtual environment. The virtual environment is
+# a self-contained folder with Python and all
+# packages -- easy to copy to another stage.
+#
+# Everything in this stage (the base image, pip's
+# cache, build tools) gets THROWN AWAY at the end.
+# Only what we explicitly COPY to Stage 2 survives.
+# ===================================================
+FROM python:3.11-slim AS builder
+
+# Set the working directory for the build stage.
+WORKDIR /build
+
+# Copy requirements.txt first for layer caching.
+# If requirements don't change, Docker reuses this
+# cached layer on subsequent builds.
+COPY requirements.txt .
+
+# Create a Python virtual environment.
+# A virtual environment is a folder (/build/venv)
+# that contains its own Python interpreter and
+# all installed packages. It's portable -- we can
+# copy this folder to another stage and it works.
+RUN python -m venv /build/venv
+
+# Activate the virtual environment and install
+# dependencies into it.
+#
+# /build/venv/bin/pip  -- uses the pip INSIDE the
+#   virtual environment, so packages go into the
+#   venv, not the system Python.
+#
+# --no-cache-dir -- don't keep pip's download cache.
+#   We're throwing away this entire stage anyway,
+#   but this keeps the layer smaller (faster builds).
+RUN /build/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+
+# ===================================================
+# STAGE 2: PRODUCTION
+# ===================================================
+# This is the FINAL image. It starts from a fresh
+# python:3.11-slim -- completely clean, no leftover
+# files from Stage 1.
+#
+# We copy ONLY two things into this stage:
+#   1. The virtual environment (from Stage 1)
+#   2. Our application code
+#
+# Everything else from Stage 1 is gone. This is
+# what makes the final image so small.
+#
+# Here is what happens visually:
+#
+#   STAGE 1 (builder)          STAGE 2 (production)
+#   ┌─────────────────┐        ┌─────────────────┐
+#   │ python:3.11-slim│        │ python:3.11-slim│
+#   │ pip cache       │        │                 │
+#   │ build tools     │        │ /app/venv/  <───── COPY --from=builder
+#   │ /build/venv/ ───────────>│ app.py          │
+#   │ requirements.txt│        │                 │
+#   └─────────────────┘        └─────────────────┘
+#        DISCARDED              FINAL IMAGE
+#
+# The builder stage is thrown away after the build.
+# Only the production stage becomes your image.
+# ===================================================
+FROM python:3.11-slim AS production
+
+# Set working directory for the production stage.
+WORKDIR /app
+
+# -------------------------------------------------
+# COPY --from=builder: The key multi-stage trick
+# -------------------------------------------------
+# This copies the virtual environment from Stage 1
+# (the "builder" stage) into Stage 2.
+#
+# --from=builder means "don't copy from my local
+# machine -- copy from the builder stage instead."
+#
+# We copy /build/venv to /app/venv. This folder
+# contains Python + all installed packages (Flask,
+# gunicorn, and their dependencies). Nothing else.
+# -------------------------------------------------
+COPY --from=builder /build/venv /app/venv
+
+# Copy only the application code we need.
+COPY . .
+
+# -------------------------------------------------
+# Update PATH to use the virtual environment
+# -------------------------------------------------
+# By adding /app/venv/bin to the front of PATH,
+# when we run "python" or "gunicorn", the system
+# finds the versions inside our virtual environment
+# first (not the system Python).
+#
+# This is the equivalent of running
+# "source /app/venv/bin/activate" but permanent
+# inside the container.
+# -------------------------------------------------
+ENV PATH="/app/venv/bin:$PATH"
+
+# -------------------------------------------------
+# Create a non-root user for security
+# -------------------------------------------------
+# Same as Dockerfile.good: never run production
+# apps as root. Create a limited user and switch.
+# -------------------------------------------------
+RUN adduser --disabled-password --gecos "" --no-create-home appuser
+USER appuser
+
+# Document the port the app uses.
+EXPOSE 5000
+
+# -------------------------------------------------
+# Start the app with gunicorn (production server)
+# -------------------------------------------------
+# gunicorn is now available because it's in our
+# virtual environment (which we copied from builder).
+#
+# --bind 0.0.0.0:5000  Listen on all interfaces
+# --workers 4          Handle requests in parallel
+# --access-logfile -   Log to stdout for docker logs
+# app:app              File "app.py", object "app"
+# -------------------------------------------------
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--access-logfile", "-", "app:app"]

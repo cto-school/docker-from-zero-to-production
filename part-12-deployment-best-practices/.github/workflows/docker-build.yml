@@ -1,0 +1,143 @@
+# =============================================================================
+# EXAMPLE CI/CD Workflow - GitHub Actions
+# =============================================================================
+# THIS IS AN EXAMPLE WORKFLOW.
+# You need to set up GitHub secrets before it will work:
+#   1. Go to your GitHub repo -> Settings -> Secrets and variables -> Actions
+#   2. Add these secrets:
+#      - DOCKER_USERNAME  (your Docker Hub username)
+#      - DOCKER_PASSWORD  (your Docker Hub access token -- NOT your password)
+#
+# To create a Docker Hub access token:
+#   1. Go to https://hub.docker.com/settings/security
+#   2. Click "New Access Token"
+#   3. Give it a name and copy the token
+#   4. Paste it as the DOCKER_PASSWORD secret in GitHub
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Name: This shows up in the GitHub Actions tab
+# ---------------------------------------------------------------------------
+name: Build and Push Docker Image
+
+# ---------------------------------------------------------------------------
+# Trigger: When does this workflow run?
+# This runs on every push to the main branch.
+# You can also trigger on pull requests, tags, etc.
+# ---------------------------------------------------------------------------
+on:
+  push:
+    branches:
+      - main
+
+# ---------------------------------------------------------------------------
+# Jobs: The actual steps to run
+# ---------------------------------------------------------------------------
+jobs:
+  build-and-push:
+    # Run on the latest Ubuntu runner (GitHub provides this for free)
+    runs-on: ubuntu-latest
+
+    steps:
+      # ------------------------------------------------------------------
+      # Step 1: Check out the code
+      # This clones your repository into the runner so we can build it.
+      # ------------------------------------------------------------------
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------------------
+      # Step 2: Set up Docker Buildx
+      # Buildx is Docker's extended build tool. It supports advanced
+      # features like multi-platform builds (arm64 + amd64).
+      # ------------------------------------------------------------------
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # ------------------------------------------------------------------
+      # Step 3: Log in to Docker Hub
+      # Uses the secrets you set up in GitHub.
+      # This is like running "docker login" on your machine.
+      # ------------------------------------------------------------------
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # ------------------------------------------------------------------
+      # Step 4: Build the Docker image
+      # We build the image and tag it with both the git SHA and "latest".
+      # The git SHA tag lets you trace exactly which commit is deployed.
+      # ------------------------------------------------------------------
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg APP_VERSION=${{ github.sha }} \
+            -t ${{ secrets.DOCKER_USERNAME }}/deployment-demo:${{ github.sha }} \
+            -t ${{ secrets.DOCKER_USERNAME }}/deployment-demo:latest \
+            ./part-12-deployment-best-practices
+
+      # ------------------------------------------------------------------
+      # Step 5: Test the image
+      # Start the container, wait for it to be ready, then hit the
+      # health endpoint. If it doesn't return HTTP 200, the workflow fails.
+      # This is a basic "smoke test" -- it catches obvious errors like
+      # missing dependencies or crashes on startup.
+      # ------------------------------------------------------------------
+      - name: Test Docker image
+        run: |
+          # Start the container in the background
+          docker run -d --name test-container -p 5000:5000 \
+            ${{ secrets.DOCKER_USERNAME }}/deployment-demo:latest
+
+          # Wait for the container to start up
+          echo "Waiting for container to start..."
+          sleep 5
+
+          # Hit the health endpoint and check the response
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/health)
+
+          if [ "$HEALTH_STATUS" = "200" ]; then
+            echo "Health check passed! (HTTP $HEALTH_STATUS)"
+          else
+            echo "Health check FAILED! (HTTP $HEALTH_STATUS)"
+            docker logs test-container
+            exit 1
+          fi
+
+          # Also check the info endpoint
+          echo "App info:"
+          curl -s http://localhost:5000/info | python3 -m json.tool
+
+          # Clean up the test container
+          docker stop test-container
+          docker rm test-container
+
+      # ------------------------------------------------------------------
+      # Step 6: Push to Docker Hub
+      # This uploads your image so anyone can pull it with:
+      #   docker pull yourusername/deployment-demo:latest
+      # Only runs if the test step passed.
+      # ------------------------------------------------------------------
+      - name: Push to Docker Hub
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/deployment-demo:${{ github.sha }}
+          docker push ${{ secrets.DOCKER_USERNAME }}/deployment-demo:latest
+
+      # ------------------------------------------------------------------
+      # Step 7: Print summary
+      # Shows the pushed image tags in the GitHub Actions log.
+      # ------------------------------------------------------------------
+      - name: Print summary
+        run: |
+          echo "=========================================="
+          echo "Docker image pushed successfully!"
+          echo "=========================================="
+          echo "Images:"
+          echo "  ${{ secrets.DOCKER_USERNAME }}/deployment-demo:${{ github.sha }}"
+          echo "  ${{ secrets.DOCKER_USERNAME }}/deployment-demo:latest"
+          echo ""
+          echo "Pull with:"
+          echo "  docker pull ${{ secrets.DOCKER_USERNAME }}/deployment-demo:latest"
+          echo "=========================================="

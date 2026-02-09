@@ -1,0 +1,45 @@
+# -------------------------------------------------
+# .dockerignore - Files Docker should NOT copy
+# into the image when running COPY . .
+# -------------------------------------------------
+
+# Version control
+.git
+.gitignore
+
+# Python cache files (not needed in production)
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+dist
+build
+
+# Virtual environments (we install fresh in Docker)
+venv
+.venv
+env
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker files (no need to copy these into the image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation
+README.md
+*.md
+
+# Environment files (may contain secrets)
+.env
+.env.*

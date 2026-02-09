@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker Book Library</title>
+
+    <!-- All CSS is inline to keep things simple -->
+    <style>
+        /* Reset defaults */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f7f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+
+        /* Main container */
+        .container {
+            max-width: 750px;
+            margin: 0 auto;
+        }
+
+        /* Header section */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #1a4d2e;
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #4a5568;
+            font-size: 15px;
+        }
+
+        .header .tech-badge {
+            display: inline-block;
+            background: #276749;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Book count summary bar */
+        .summary {
+            background: #276749;
+            color: white;
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .summary .count {
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .summary .api-link {
+            color: #c6f6d5;
+            text-decoration: none;
+            font-size: 13px;
+            border: 1px solid #c6f6d5;
+            padding: 4px 10px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .summary .api-link:hover {
+            background: #c6f6d5;
+            color: #276749;
+        }
+
+        /* Form to add a new book */
+        .add-form {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .add-form h2 {
+            font-size: 16px;
+            color: #276749;
+            margin-bottom: 14px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .form-row input[type="text"],
+        .form-row input[type="number"] {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-row input[type="text"]:focus,
+        .form-row input[type="number"]:focus {
+            border-color: #48bb78;
+        }
+
+        /* Make the title field wider than others */
+        .form-row input[name="title"] {
+            flex: 2;
+        }
+
+        .form-row button {
+            padding: 10px 24px;
+            background: #38a169;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .form-row button:hover {
+            background: #2f855a;
+        }
+
+        /* Books table */
+        .books-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .books-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .books-table th {
+            background: #276749;
+            color: white;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .books-table td {
+            padding: 12px 16px;
+            font-size: 14px;
+            color: #2d3748;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .books-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .books-table tr:hover td {
+            background: #f7faf7;
+        }
+
+        /* Book title in the table (bold) */
+        .book-title {
+            font-weight: 600;
+            color: #1a4d2e;
+        }
+
+        /* Year column - smaller and gray */
+        .book-year {
+            color: #718096;
+            font-size: 13px;
+        }
+
+        /* Date column */
+        .book-date {
+            font-size: 12px;
+            color: #a0aec0;
+            white-space: nowrap;
+        }
+
+        /* Delete button */
+        .btn-delete {
+            display: inline-block;
+            padding: 5px 14px;
+            background: #fed7d7;
+            color: #9b2c2c;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: #fc8181;
+            color: white;
+        }
+
+        /* Empty state when there are no books */
+        .empty {
+            text-align: center;
+            padding: 50px 20px;
+            color: #a0aec0;
+            font-size: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #a0aec0;
+            font-size: 12px;
+        }
+
+        /* Responsive tweaks for small screens */
+        @media (max-width: 600px) {
+            .form-row {
+                flex-direction: column;
+            }
+            .form-row input[name="title"] {
+                flex: 1;
+            }
+            .books-table {
+                font-size: 13px;
+            }
+            .books-table th,
+            .books-table td {
+                padding: 10px 10px;
+            }
+            /* Hide the date column on small screens */
+            .hide-mobile {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Docker Book Library</h1>
+            <p>A book collection app running with Flask + PostgreSQL in Docker containers.</p>
+            <span class="tech-badge">Flask + PostgreSQL + Docker Compose</span>
+        </div>
+
+        <!-- Book count summary bar -->
+        <div class="summary">
+            <span>
+                <span class="count">{{ total }}</span> book{{ 's' if total != 1 else '' }} in library
+            </span>
+            <a href="/api/books" class="api-link">JSON API</a>
+        </div>
+
+        <!-- Form to add a new book -->
+        <div class="add-form">
+            <h2>Add a New Book</h2>
+            <form action="/add" method="POST">
+                <div class="form-row">
+                    <input
+                        type="text"
+                        name="title"
+                        placeholder="Book Title"
+                        required
+                        autofocus
+                    >
+                    <input
+                        type="text"
+                        name="author"
+                        placeholder="Author"
+                        required
+                    >
+                    <input
+                        type="number"
+                        name="year"
+                        placeholder="Year"
+                        min="1000"
+                        max="2099"
+                    >
+                    <button type="submit">Add Book</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Books table -->
+        {% if books %}
+        <div class="books-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Year</th>
+                        <th class="hide-mobile">Added</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for book in books %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="book-title">{{ book.title }}</td>
+                        <td>{{ book.author }}</td>
+                        <td class="book-year">{{ book.year if book.year else '-' }}</td>
+                        <td class="book-date hide-mobile">{{ book.created_at.strftime('%Y-%m-%d %H:%M') if book.created_at else '-' }}</td>
+                        <td>
+                            <a href="/delete/{{ book.id }}" class="btn-delete"
+                               onclick="return confirm('Delete this book?')">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <!-- Show this message when there are no books -->
+        <div class="empty">
+            <span class="empty-icon">&#x1F4DA;</span>
+            No books in the library yet. Add one above!
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <p class="footer">
+            Part 7 &middot; Docker From Zero to Production &middot; Data stored in PostgreSQL with Docker Compose
+        </p>
+    </div>
+</body>
+</html>

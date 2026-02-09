@@ -1,0 +1,115 @@
+# -------------------------------------------------
+# .dockerignore - Files Docker Should Ignore
+# Part 10: Multi-stage Builds & Image Optimization
+# -------------------------------------------------
+# This file works exactly like .gitignore but for
+# Docker. When you run "docker build", Docker sends
+# all files in the current directory to the Docker
+# daemon (this is called the "build context").
+#
+# Files listed here are EXCLUDED from the build
+# context. This means:
+#   1. They won't be copied into the image
+#   2. The build context is smaller (faster builds)
+#   3. Sensitive files (like .env) stay out of images
+#
+# Without a .dockerignore, EVERYTHING in your
+# project folder gets sent to Docker -- including
+# things you definitely don't want in your image.
+# -------------------------------------------------
+
+# -------------------------------------------------
+# Python files we don't need in the image
+# -------------------------------------------------
+# __pycache__ contains compiled Python bytecode.
+# Python creates these automatically. They are
+# specific to your machine and Python version,
+# so they should not be in the Docker image.
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment folder. If you have a local
+# venv on your machine, it should NOT go into the
+# Docker image. The image installs its own packages
+# from requirements.txt.
+venv/
+.venv/
+env/
+
+# -------------------------------------------------
+# Git files
+# -------------------------------------------------
+# The .git folder contains your entire repo history.
+# It can be huge (hundreds of MB for large projects).
+# Your running app does not need git history.
+.git
+.gitignore
+
+# -------------------------------------------------
+# Docker files (yes, exclude these too!)
+# -------------------------------------------------
+# The Dockerfiles and docker-compose files are
+# instructions for BUILDING the image. They don't
+# need to be INSIDE the image.
+Dockerfile
+Dockerfile.*
+docker-compose*.yml
+.dockerignore
+
+# -------------------------------------------------
+# Documentation
+# -------------------------------------------------
+# README and docs are for humans reading the repo,
+# not for the running application.
+README.md
+LICENSE
+docs/
+*.md
+
+# -------------------------------------------------
+# Environment and secret files
+# -------------------------------------------------
+# NEVER put secrets in your Docker image!
+# .env files often contain passwords, API keys,
+# and database credentials. If they end up in your
+# image, anyone who pulls the image gets your secrets.
+.env
+.env.*
+*.pem
+*.key
+
+# -------------------------------------------------
+# IDE and editor files
+# -------------------------------------------------
+# These are created by your code editor. They are
+# specific to your machine and have no purpose
+# inside a Docker container.
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# -------------------------------------------------
+# Testing and CI files
+# -------------------------------------------------
+# Tests are important but they don't need to run
+# inside your production container. If you need
+# tests in the image, remove these lines.
+tests/
+test_*.py
+.pytest_cache/
+.coverage
+htmlcov/
+
+# -------------------------------------------------
+# Build artifacts and logs
+# -------------------------------------------------
+*.log
+*.tmp
+dist/
+build/
+*.egg-info/

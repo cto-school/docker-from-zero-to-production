@@ -1,0 +1,124 @@
+# -------------------------------------------------
+# Dockerfile.good - An Optimized Single-Stage Dockerfile
+# Part 10: Multi-stage Builds & Image Optimization
+# -------------------------------------------------
+# This Dockerfile fixes every mistake from
+# Dockerfile.bad. It produces an image that is
+# ~200 MB instead of ~1 GB -- and it's more secure.
+#
+# Build it:  docker build -f Dockerfile.good -t app:good .
+# Run it:    docker run -d -p 5000:5000 app:good
+# -------------------------------------------------
+
+
+# -------------------------------------------------
+# FIX 1: Use python:3.11-slim (not the full image)
+# -------------------------------------------------
+# python:3.11-slim is based on a minimal Debian
+# installation. It has Python and just enough system
+# libraries to run it. Nothing extra.
+#
+# Size comparison:
+#   python:3.11      ~900 MB
+#   python:3.11-slim ~150 MB
+#
+# That's 750 MB saved just by changing one word!
+# -------------------------------------------------
+FROM python:3.11-slim
+
+
+# -------------------------------------------------
+# FIX 2: Set a proper working directory
+# -------------------------------------------------
+# All commands after this run inside /app.
+# If /app doesn't exist, Docker creates it.
+# This keeps things organized and predictable.
+# -------------------------------------------------
+WORKDIR /app
+
+
+# -------------------------------------------------
+# FIX 3: Copy requirements.txt FIRST (layer caching)
+# -------------------------------------------------
+# Docker builds images in layers. Each instruction
+# creates a layer. Docker caches layers and reuses
+# them if nothing changed.
+#
+# By copying requirements.txt first and installing
+# dependencies, we create a cached layer. When we
+# change app.py later, Docker reuses the cached pip
+# install layer and only re-copies the app code.
+#
+# This makes rebuilds go from ~60 seconds to ~3 seconds.
+# -------------------------------------------------
+COPY requirements.txt .
+
+
+# -------------------------------------------------
+# FIX 4: pip install with --no-cache-dir
+# -------------------------------------------------
+# --no-cache-dir tells pip not to save downloaded
+# packages. Inside a Docker image, we never run pip
+# again, so the cache is just wasted space.
+# Saves about 10-30 MB.
+# -------------------------------------------------
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# -------------------------------------------------
+# FIX 5: Copy the rest of the application code
+# -------------------------------------------------
+# Now we copy app.py and any other files. This layer
+# rebuilds when you change your code, but pip install
+# above stays cached. Fast rebuilds!
+# -------------------------------------------------
+COPY . .
+
+
+# -------------------------------------------------
+# FIX 6: Create and switch to a non-root user
+# -------------------------------------------------
+# Running as root is a security risk. If an attacker
+# breaks into your app, they get root access.
+#
+# We create a regular user called "appuser" and
+# switch to it. Now the app runs with limited
+# permissions -- much safer.
+#
+# adduser flags:
+#   --disabled-password  No password (can't SSH in)
+#   --gecos ""           Skip the full name prompt
+#   --no-create-home     Don't create a home directory
+#                        (saves a tiny bit of space)
+# -------------------------------------------------
+RUN adduser --disabled-password --gecos "" --no-create-home appuser
+USER appuser
+
+
+# -------------------------------------------------
+# Document the port
+# -------------------------------------------------
+# EXPOSE is documentation only. It tells people
+# reading this Dockerfile that the app listens on
+# port 5000. You still need -p 5000:5000 at runtime.
+# -------------------------------------------------
+EXPOSE 5000
+
+
+# -------------------------------------------------
+# FIX 7: Use gunicorn instead of Flask dev server
+# -------------------------------------------------
+# gunicorn is a production-grade WSGI server.
+# It runs multiple worker processes so the app can
+# handle many requests at the same time.
+#
+# --bind 0.0.0.0:5000  Listen on all interfaces,
+#                       port 5000 (required for Docker)
+# --workers 4          Run 4 worker processes.
+#                       Rule of thumb: (2 * CPU cores) + 1
+# --access-logfile -   Print access logs to stdout
+#                       so "docker logs" can show them
+# app:app              Means: in the file "app" (app.py),
+#                       use the Flask object called "app"
+# -------------------------------------------------
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--access-logfile", "-", "app:app"]

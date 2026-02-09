@@ -1,0 +1,98 @@
+# -------------------------------------------------
+# docker-compose.yml - Network Isolation Demo
+# Part 9: Docker Networking & Debugging
+# -------------------------------------------------
+#
+# This file creates 3 services on 2 separate networks
+# to demonstrate Docker network isolation.
+#
+# NETWORK LAYOUT:
+#
+#   frontend network          backend network
+#  +----------------+      +----------------+
+#  |  app1    app2  | ---- |  app2    app3  |
+#  +----------------+      +----------------+
+#
+# KEY POINT:
+#   - app1 and app2 are on the "frontend" network
+#   - app2 and app3 are on the "backend" network
+#   - app2 is on BOTH networks (it's the bridge)
+#   - app1 CANNOT talk to app3 (they share no network)
+#
+# This is how real apps work:
+#   - Frontend (web server) talks to middleware
+#   - Middleware talks to database
+#   - Frontend NEVER talks directly to the database
+#   - This improves security by limiting access
+#
+# -------------------------------------------------
+
+services:
+
+  # -------------------------------------------------
+  # Service 1: app1 (Frontend only)
+  # -------------------------------------------------
+  # This container is ONLY on the frontend network.
+  # It can reach app2 but CANNOT reach app3.
+  # -------------------------------------------------
+  app1:
+    build: .
+    container_name: app1
+    ports:
+      - "5001:5000"       # Access via http://localhost:5001
+    environment:
+      - SERVICE_NAME=app1
+      - SERVICE_ROLE=frontend-only
+    networks:
+      - frontend          # ONLY on frontend network
+
+  # -------------------------------------------------
+  # Service 2: app2 (Frontend AND Backend)
+  # -------------------------------------------------
+  # This container is on BOTH networks.
+  # It can reach app1 (via frontend) AND app3 (via backend).
+  # In a real app, this would be your middleware/API layer.
+  # -------------------------------------------------
+  app2:
+    build: .
+    container_name: app2
+    ports:
+      - "5002:5000"       # Access via http://localhost:5002
+    environment:
+      - SERVICE_NAME=app2
+      - SERVICE_ROLE=middleware-both-networks
+    networks:
+      - frontend          # Can talk to app1
+      - backend           # Can also talk to app3
+
+  # -------------------------------------------------
+  # Service 3: app3 (Backend only)
+  # -------------------------------------------------
+  # This container is ONLY on the backend network.
+  # It can reach app2 but CANNOT reach app1.
+  # In a real app, this would be your database.
+  # -------------------------------------------------
+  app3:
+    build: .
+    container_name: app3
+    ports:
+      - "5003:5000"       # Access via http://localhost:5003
+    environment:
+      - SERVICE_NAME=app3
+      - SERVICE_ROLE=backend-only
+    networks:
+      - backend           # ONLY on backend network
+
+# -------------------------------------------------
+# Network definitions
+# -------------------------------------------------
+# Docker Compose creates these as custom bridge networks.
+# Custom bridge networks have DNS built in, so containers
+# can find each other by name (e.g., "app2" resolves
+# to app2's IP address automatically).
+# -------------------------------------------------
+networks:
+  frontend:
+    driver: bridge        # Default driver, explicit for clarity
+  backend:
+    driver: bridge

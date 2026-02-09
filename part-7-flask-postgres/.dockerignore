@@ -1,0 +1,47 @@
+# -------------------------------------------------
+# .dockerignore - Files to exclude from Docker build
+# -------------------------------------------------
+# When Docker builds an image, it sends all files
+# in the current directory to the Docker daemon
+# (called the "build context"). This file tells
+# Docker which files to SKIP.
+#
+# Benefits:
+#   - Faster builds (less data to send)
+#   - Smaller images (no junk files)
+#   - Security (don't include secrets or .env files)
+# -------------------------------------------------
+
+# Python cache files (not needed in container)
+__pycache__
+*.pyc
+*.pyo
+
+# Virtual environment (we install fresh in container)
+venv/
+.venv/
+env/
+
+# Git files (not needed in container)
+.git
+.gitignore
+
+# Environment file with secrets
+.env
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation (not needed to run the app)
+README.md
+
+# Docker files (avoid recursive builds)
+docker-compose.yml
+Dockerfile
