@@ -886,4 +886,6 @@ Keep building. Keep deploying. Keep learning.
 
 ---
 
-*Part 12 of 12 -- Docker From Zero to Production*
+---
+
+*Part 12 of 12 — [Docker From Zero to Production](../README.md)*

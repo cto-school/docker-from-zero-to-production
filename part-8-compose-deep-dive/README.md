@@ -723,6 +723,14 @@ container name "compose-deep-dive-web" is already in use
 
 ---
 
+---
+
 ## What's Next?
 
-In **Part 9**, we will dive into Docker Networking and Debugging. You will learn how containers communicate, how to debug network issues, and how to inspect traffic between services.
+**Part 9** → Docker Networking and Debugging — how containers communicate, how to isolate services on different networks, and the complete debugging toolkit for when things go wrong. These are the skills that make you dangerous (in a good way).
+
+[Go to Part 9: Docker Networking & Debugging →](../part-9-networking-debugging/)
+
+---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

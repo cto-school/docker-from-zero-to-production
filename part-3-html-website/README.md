@@ -176,16 +176,23 @@ http://localhost:8080
 
 You should see your portfolio website with the dark header, the "About Me" section, and the "Skills I'm Learning" list. If you see it, congratulations -- you just served a website from a Docker container!
 
-### Step 5: Check in Docker Desktop
+### Step 5: Verify the container is running
 
-Open **Docker Desktop** and go to the **Containers** tab. You should see:
+Let's confirm everything is working using the CLI:
 
-- A container named `my-site`
-- Status: **Running**
-- Port: `8080:80`
-- Image: `my-website`
+```bash
+# Check the container is running
+docker ps
+```
 
-You can also click on the container to see its logs and other details.
+You should see:
+
+```
+CONTAINER ID   IMAGE        COMMAND                  STATUS         PORTS                  NAMES
+a1b2c3d4e5f6   my-website   "/docker-entrypoint.…"   Up 2 minutes   0.0.0.0:8080->80/tcp   my-site
+```
+
+> **What to look for:** STATUS says `Up`, and PORTS shows `0.0.0.0:8080->80/tcp` — that means port 8080 on your computer is forwarding to port 80 in the container. Everything is wired up correctly.
 
 ### Step 6: Check the logs
 
@@ -425,6 +432,10 @@ If you visit `http://localhost:8080` and get a connection error, check:
 
 ## Next Up
 
-In **Part 4**, we will build something more interesting -- a Python Flask web application inside a Docker container. We will learn about installing dependencies, environment variables, and more Dockerfile instructions.
+In **Part 4**, we Dockerize a real **Python script** and go deep on Docker images — how layers work, image tagging, pushing to Docker Hub, and building smaller images. You'll go from using images to truly understanding them.
+
+[Go to Part 4: Dockerize a Python Script + Images Deep Dive →](../part-4-docker-images/)
 
 ---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

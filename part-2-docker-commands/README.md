@@ -2,7 +2,7 @@
 
 > **Goal:** Learn the commands you'll use every day. Each command = explanation + hands-on. Type everything yourself.
 
-**Before you start:** Make sure Docker Desktop is running (green "Engine running" indicator). Then verify:
+**Before you start:** Make sure Docker Desktop is running (check the system tray for the whale icon). Then verify:
 
 ```bash
 docker --version
@@ -412,9 +412,9 @@ docker image prune -a                         Remove unused images only
 
 ## What's Next?
 
-**Part 3** → Create your first **Dockerfile** and build your own custom Docker image to serve an HTML website. You'll go from using other people's images to building your own.
+**Part 3** → Write your first **Dockerfile** and build your own custom Docker image to serve an HTML website with Nginx. You'll go from using other people's images to building your own.
 
-[Go to Part 3: Dockerize an HTML Website →](../part-3-html-website/)
+[Go to Part 3: Dockerize an HTML/CSS Website →](../part-3-html-website/)
 
 ---
 

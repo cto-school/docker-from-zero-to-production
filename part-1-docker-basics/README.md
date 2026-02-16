@@ -1,4 +1,4 @@
-# Part 1: Docker Basics
+# Part 1: Docker Basics & Installation
 
 > **Goal:** Understand what Docker is, install it, and run your first container.
 
@@ -84,7 +84,7 @@ Without Docker:                          With Docker:
 | **Dockerfile** | Instructions to build an image (the recipe on paper) |
 | **Docker Hub** | Online library of images (like GitHub but for Docker) |
 | **Docker Engine** | Software that runs containers on your machine |
-| **Docker Desktop** | GUI app for Windows/Mac that includes Docker Engine |
+| **Docker Desktop** | App for Windows/Mac that includes Docker Engine + tools |
 
 ```
 Dockerfile  →  build  →  Image  →  run  →  Container
@@ -110,35 +110,21 @@ Before installing, check these 3 things. **Skipping this = hours of debugging la
 
 ### Windows Installation
 
-#### Step 1: Install WSL2
-
-Open **PowerShell as Administrator** (right-click → Run as administrator) and run:
-
-```powershell
-wsl --install
-```
-
-**Restart your computer.** After restart, a terminal opens — create a Linux username and password (remember them).
-
-**Verify:**
-```powershell
-wsl --list --verbose
-```
-VERSION column must say **2**. If it says 1: `wsl --set-default-version 2`
-
-#### Step 2: Install Docker Desktop
+#### Step 1: Download and Install Docker Desktop
 
 1. Download from: **https://docs.docker.com/desktop/setup/install/windows-install/**
-2. Run the installer → check **"Use WSL 2 instead of Hyper-V"** → OK
-3. **Restart** if prompted
+2. Run the installer → check **"Use WSL 2 instead of Hyper-V"** → click OK
+3. **Restart** when prompted
 
-#### Step 3: Start Docker Desktop
+> **What about WSL2?** Docker Desktop installs and configures WSL2 automatically during setup. If Windows asks you to enable WSL components or install a kernel update, just click **Yes/Allow**. You do not need to install WSL separately.
 
-1. Open **Docker Desktop** from Start menu
-2. Accept terms, skip tutorial
-3. Wait for green **"Engine running"** indicator (bottom-left)
+#### Step 2: Start Docker Desktop
 
-> **IMPORTANT:** Docker Desktop must be running every time you use `docker` commands. It runs in the background (system tray) — you don't need to keep the window open. But it must be started.
+1. Open **Docker Desktop** from the Start menu
+2. Accept terms, skip the tutorial
+3. Wait for the green **"Engine running"** indicator (bottom-left)
+
+> **IMPORTANT:** Docker Desktop must be running whenever you use `docker` commands. It runs quietly in the background (system tray) — you don't need to keep its window open, but the engine must be started. We use the **CLI (terminal) for everything** in this course. Docker Desktop just runs the engine behind the scenes.
 
 ---
 
@@ -183,7 +169,7 @@ Full guide: https://docs.docker.com/engine/install/
 
 ## 6. Verify & First Container
 
-Open a terminal (PowerShell on Windows) and run these 3 commands:
+Open a terminal (PowerShell on Windows, Terminal on Mac/Linux) and run these 3 commands.
 
 ### Step 1: Check Docker is installed
 
@@ -201,7 +187,7 @@ If you see `'docker' is not recognized` → see [TROUBLESHOOTING.md](./TROUBLESH
 
 ### Step 2: Run your first container
 
-> **Before running:** Make sure **Docker Desktop is open and running** (green "Engine running" at bottom-left). If it's not running, every docker command will fail with a `npipe` error. Start it from the Start menu and wait for the green indicator.
+> **Before running:** Make sure **Docker Desktop is running** (check the system tray for the whale icon). If it's not running, every docker command will fail with an `npipe` error. Start it from the Start menu and wait for the green indicator.
 
 ```bash
 docker run hello-world
@@ -214,11 +200,13 @@ Hello from Docker!
 This message shows that your installation appears to be working correctly.
 ```
 
-**What just happened:**
-1. Docker looked for the `hello-world` image on your machine — didn't find it
-2. Downloaded it from Docker Hub (internet)
+> **What just happened?** You just ran software inside an isolated container. Let that sink in — a single command, and Docker pulled an image from the internet, created a container, ran it, and showed you the output. No installing anything, no configuration, no dependencies. That's the power of Docker.
+
+Here's the step-by-step of what Docker did behind the scenes:
+1. Looked for the `hello-world` image on your machine — didn't find it
+2. Downloaded it from Docker Hub (the internet)
 3. Created a container from that image
-4. Container printed the message and exited
+4. The container printed the message and exited
 
 If you see an error → see [TROUBLESHOOTING.md](./TROUBLESHOOTING.md)
 
@@ -263,16 +251,26 @@ echo "I'm in Docker!"  # → prints the message
 exit                    # → back to your normal terminal
 ```
 
-You just ran a full Linux system inside your Windows/Mac in seconds.
+> **Whoa.** You just ran a full Linux system inside your Windows/Mac in seconds. Not a virtual machine that takes minutes to boot — an actual Linux environment that started instantly. This is what makes Docker special.
 
 ---
 
-### Task 2: Explore Docker Desktop
+### Task 2: Explore with the CLI
 
-1. Open Docker Desktop
-2. **Containers** tab → see your hello-world and ubuntu containers
-3. **Images** tab → see the downloaded images
-4. Click a container → read its **Logs**
+Let's use Docker commands to see what happened behind the scenes:
+
+```bash
+# See all containers (including stopped ones)
+docker ps -a
+
+# See what images Docker downloaded
+docker images
+
+# Get more details about a container (use any container ID from docker ps -a)
+docker inspect <container_id>
+```
+
+**Try it:** Can you tell which images are on your machine? How big is the `ubuntu` image compared to `hello-world`?
 
 ---
 
@@ -310,7 +308,9 @@ Dockerfile → (build) → Image → (run) → Container
 
 ## What's Next?
 
-**Part 2** → Write your first Dockerfile, build a custom image, run a Python app in a container.
+**Part 2** → Learn the essential Docker commands you'll use every day — running containers in the background, mapping ports, reading logs, and getting inside running containers.
+
+[Go to Part 2: Essential Docker Commands →](../part-2-docker-commands/)
 
 ---
 

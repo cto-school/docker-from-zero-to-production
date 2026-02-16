@@ -267,6 +267,161 @@ The template uses Jinja2 (Flask's template engine) to loop through tasks:
 
 ---
 
+## The JavaScript Frontend
+
+In the original version of this app, every action (add a task, mark it done, delete it) caused a **full page reload**. Click "Add Task" and the entire page goes blank for a moment, then reloads with the new task. This works, but it feels clunky. Modern web apps update the page *without* reloading -- and that is what we added here.
+
+### Why Add JavaScript?
+
+Without JavaScript, here is what happens when you add a task:
+
+```
+1. User types "Learn Docker" and clicks "Add Task"
+2. Browser sends a POST request to /add
+3. Server adds the task to the database
+4. Server sends back a redirect to /
+5. Browser requests the home page again (GET /)
+6. Server queries ALL tasks from the database
+7. Server renders the full HTML page
+8. Browser receives and displays the entire page
+```
+
+That is **8 steps** and the user sees a white flash while the page reloads. With JavaScript and the fetch API, it looks like this:
+
+```
+1. User types "Learn Docker" and clicks "Add Task"
+2. JavaScript sends a POST request to /api/tasks
+3. Server adds the task and returns it as JSON
+4. JavaScript adds the new task card to the page
+```
+
+That is **4 steps**, no page reload, and the new task appears instantly. The same improvement applies to toggling and deleting tasks.
+
+### What Is the Fetch API?
+
+The **fetch API** is built into every modern browser. It lets JavaScript send HTTP requests to a server and receive responses -- all without reloading the page. No extra libraries needed (no jQuery, no axios).
+
+Here is the simplest possible fetch call:
+
+```javascript
+// Send a GET request and read the JSON response
+const response = await fetch('/api/tasks');
+const data = await response.json();
+console.log(data.tasks);  // Array of task objects
+```
+
+`fetch()` returns a **Promise** -- think of it as a placeholder for a value that will arrive later (when the server responds). We use `await` to wait for that value before continuing.
+
+### The API Endpoints
+
+We added four API routes to `app.py` alongside the original form-based routes. The API routes return **JSON** instead of HTML, which makes them easy for JavaScript to work with.
+
+| Endpoint | Method | What It Does | Returns |
+|----------|--------|-------------|---------|
+| `/api/tasks` | GET | Get all tasks | `{"tasks": [...]}` |
+| `/api/tasks` | POST | Create a new task | `{"task": {...}}` |
+| `/api/tasks/<id>/toggle` | PUT | Toggle done/not done | `{"task": {...}}` |
+| `/api/tasks/<id>` | DELETE | Delete a task | `{"message": "..."}` |
+
+The original routes (`/add`, `/done/<id>`, `/delete/<id>`) still exist and still work. If JavaScript is disabled, the HTML form and links fall back to these routes automatically.
+
+### How Adding a Task Works
+
+When the user submits the form, JavaScript intercepts it:
+
+```javascript
+document.getElementById('add-form').addEventListener('submit', async function(event) {
+    // Stop the browser from submitting the form normally
+    event.preventDefault();
+
+    // Get the title from the input field
+    const title = document.getElementById('task-input').value.trim();
+
+    // Send a POST request with JSON data
+    const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title })
+    });
+
+    if (response.ok) {
+        const data = await response.json();
+        // data.task = { id: 1, title: "Learn Docker", done: false, created_at: "..." }
+        // Now add this task to the page dynamically...
+    }
+});
+```
+
+Key things happening here:
+- `event.preventDefault()` stops the normal form submission (which would reload the page)
+- `method: 'POST'` tells the server we are creating something new
+- `headers: { 'Content-Type': 'application/json' }` tells the server the body is JSON (not form data)
+- `JSON.stringify()` converts the JavaScript object `{ title: "Learn Docker" }` into the JSON string `'{"title": "Learn Docker"}'`
+- `response.ok` is `true` when the server returns a success status code (200-299)
+- `response.json()` parses the JSON response body into a JavaScript object
+
+### How Toggling a Task Works
+
+When the user clicks "Mark Done" (or "Undo"), we send a PUT request:
+
+```javascript
+async function toggleTask(taskId) {
+    const response = await fetch('/api/tasks/' + taskId + '/toggle', {
+        method: 'PUT'
+    });
+
+    if (response.ok) {
+        const data = await response.json();
+        // data.task.done is now true or false
+        // Update the CSS class and button text...
+    }
+}
+```
+
+The API route **toggles** the status (unlike the original `/done/<id>` route which only marks tasks as done). This means users can undo a completed task by clicking "Undo".
+
+### How Deleting a Task Works
+
+When the user clicks "Delete", we send a DELETE request:
+
+```javascript
+async function deleteTask(taskId) {
+    const response = await fetch('/api/tasks/' + taskId, {
+        method: 'DELETE'
+    });
+
+    if (response.ok) {
+        // Remove the task card from the page
+        const taskElement = document.querySelector('.task[data-id="' + taskId + '"]');
+        taskElement.remove();
+    }
+}
+```
+
+The `data-id` attribute on each task card lets JavaScript find the right element to remove. We set this attribute when the page first renders (via Jinja2) and when we dynamically create new task cards (via JavaScript).
+
+### Server-Side Rendering + Client-Side Updates
+
+Our approach combines two techniques:
+
+1. **Server-side rendering (SSR):** When the page first loads, Flask and Jinja2 render the full HTML with all tasks. This means the page works immediately -- the user does not see an empty page while JavaScript loads.
+
+2. **Client-side updates:** After the initial load, JavaScript handles all interactions. Adding, toggling, and deleting tasks happen without page reloads.
+
+This is a common pattern in web development. The server provides the initial HTML, and JavaScript takes over for dynamic updates.
+
+### The Fallback: It Still Works Without JavaScript
+
+If a user has JavaScript disabled (some do for security or accessibility reasons), the app still works through the original form-based routes:
+
+- The form submits to `/add` (normal POST, page reload)
+- "Mark Done" links go to `/done/<id>` (page reload)
+- "Delete" links go to `/delete/<id>` (page reload)
+
+We use `<noscript>` tags to show the link-based buttons when JavaScript is off, and the JavaScript-powered buttons when it is on. A yellow warning banner also appears to let the user know that the page will reload on each action.
+
+---
+
 ## Understanding the Dockerfile
 
 Most of this Dockerfile is the same as Part 5. The new part is the **VOLUME instruction**.
@@ -482,29 +637,44 @@ Are you sure you want to continue? [y/N]
 | OS | Location |
 |----|----------|
 | Linux | `/var/lib/docker/volumes/` |
-| Mac | Inside Docker Desktop's VM (use Docker Desktop to browse) |
-| Windows | Inside Docker Desktop's VM (use Docker Desktop to browse) |
+| Mac | Inside Docker Desktop's VM |
+| Windows | Inside Docker Desktop's VM |
 
-On Windows and Mac, Docker Desktop runs a hidden Linux VM. Volumes live inside that VM. The easiest way to browse them is through Docker Desktop's GUI (see next section).
+On Windows and Mac, Docker Desktop runs a hidden Linux VM. Volumes live inside that VM. The easiest way to browse them is using the CLI commands shown in the next section, or by using a bind mount (which stores files directly on your computer).
 
 ---
 
-## Checking Data in Docker Desktop
+## Checking Volume Data from the CLI
 
-Docker Desktop has a built-in volume browser. Here is how to use it:
+You can verify your data is being saved correctly using Docker commands:
 
-1. Open **Docker Desktop**
-2. Click on **Volumes** in the left sidebar
-3. You will see a list of all your volumes (including `todo-data`)
-4. Click on a volume name to see its contents
-5. You can browse folders and even view file contents
+### Inspect a volume
 
-This is the easiest way to verify your data is being saved correctly, especially on Windows and Mac where the volume path is inside Docker's VM.
+```bash
+docker volume inspect todo-data
+```
 
-You can also see volumes in the **Containers** tab:
-1. Click on a running container
-2. Go to the **Inspect** tab
-3. Look for the **Mounts** section -- it shows which volumes are connected and where
+This shows you metadata about the volume, including its mount point on disk.
+
+### Browse files inside a volume
+
+The easiest way to see what's inside a volume is to run a temporary container:
+
+```bash
+# List files in the volume
+docker run --rm -v todo-data:/data alpine ls -la /data
+
+# View the database file size
+docker run --rm -v todo-data:/data alpine ls -lh /data/tasks.db
+```
+
+### Check mounts on a running container
+
+```bash
+docker inspect todo-app --format '{{json .Mounts}}'
+```
+
+This shows which volumes are connected and where they're mounted inside the container.
 
 ---
 
@@ -770,4 +940,14 @@ After completing this part, you should understand:
 
 ---
 
-**Next up:** [Part 7](../part-7/) where we take things further with multi-container setups!
+---
+
+## What's Next?
+
+**Part 7** → We upgrade from SQLite to **PostgreSQL** and learn **Docker Compose** for running multiple containers together. Your apps are about to get serious.
+
+[Go to Part 7: Flask + PostgreSQL with Docker Compose →](../part-7-flask-postgres/)
+
+---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

@@ -34,3 +34,5 @@ desktop.ini
 
 # Byte-compiled
 *.pyc
+
+.claude

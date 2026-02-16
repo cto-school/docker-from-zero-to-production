@@ -684,9 +684,14 @@ to keep your data.
 
 ---
 
-## Next Steps
+---
 
-You've completed a full-stack Docker deployment! In Part 12, we'll cover
-deployment best practices and how to take this to a real server.
+## What's Next?
 
-Keep building. Keep learning.
+**Part 12** → The final chapter — deployment, CI/CD pipelines, Docker Hub, security best practices, and everything you need to take your Docker skills into the real world. You're almost there.
+
+[Go to Part 12: Deployment & Best Practices →](../part-12-deployment-best-practices/)
+
+---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

@@ -566,4 +566,14 @@ The error message will tell you exactly what went wrong (syntax error, import er
 
 ---
 
-**Next up:** [Part 6 -- Flask + SQLite with Volumes](../part-6-flask-sqlite/) where we add a database and learn how to persist data using Docker volumes!
+---
+
+## What's Next?
+
+**Part 6** → We add a **SQLite database** and **vanilla JavaScript** to build a dynamic todo app — and learn about **Docker Volumes** to make data survive container restarts. This is where your apps start feeling real.
+
+[Go to Part 6: Flask + JS + SQLite with Volumes →](../part-6-flask-sqlite/)
+
+---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

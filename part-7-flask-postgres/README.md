@@ -755,10 +755,14 @@ In this part, you learned:
 
 ---
 
-## What is Next?
+---
 
-In **Part 8**, we will dive deeper into Docker Compose with more advanced features like health checks, scaling services, and custom networks.
+## What's Next?
+
+**Part 8** → We go deeper into Docker Compose with advanced features — environment variables, healthchecks, override files for dev/prod, resource limits, and more. The tools that separate hobby projects from production setups.
+
+[Go to Part 8: Docker Compose Deep Dive →](../part-8-compose-deep-dive/)
 
 ---
 
-**Happy Dockerizing!**
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

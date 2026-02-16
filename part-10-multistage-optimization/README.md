@@ -865,4 +865,14 @@ After completing this part, you should be able to check off these items:
 
 ---
 
-**Next up:** Part 11 -- where we continue building on these production skills!
+---
+
+## What's Next?
+
+**Part 11** → The grand finale project — build a complete **3-tier full-stack application** (Nginx + Flask + PostgreSQL) using everything you've learned. This is exactly how real companies deploy their web apps.
+
+[Go to Part 11: Full-Stack Docker Project →](../part-11-fullstack-project/)
+
+---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*

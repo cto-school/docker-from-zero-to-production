@@ -149,6 +149,7 @@
             gap: 6px;
         }
 
+        .task-actions button,
         .task-actions a {
             padding: 6px 14px;
             border-radius: 6px;
@@ -156,8 +157,11 @@
             font-size: 13px;
             font-weight: 600;
             transition: opacity 0.2s;
+            border: none;
+            cursor: pointer;
         }
 
+        .task-actions button:hover,
         .task-actions a:hover {
             opacity: 0.8;
         }
@@ -194,6 +198,18 @@
             font-size: 12px;
         }
 
+        /* Noscript fallback warning */
+        .noscript-warning {
+            background: #fefcbf;
+            border: 2px solid #ecc94b;
+            color: #744210;
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 14px;
+        }
+
         /* Responsive tweaks for small screens */
         @media (max-width: 500px) {
             .add-form {
@@ -217,21 +233,50 @@
             <p>A simple task manager running in a Docker container with persistent storage.</p>
         </div>
 
+        <!--
+            Noscript fallback: If the user has JavaScript
+            disabled, show a message explaining that the
+            page will work with full page reloads instead.
+            The form-based routes (/add, /done, /delete)
+            still work without JS.
+        -->
+        <noscript>
+            <div class="noscript-warning">
+                JavaScript is disabled. The app still works, but each action will reload the page.
+            </div>
+        </noscript>
+
         <!-- Task count summary -->
-        <div class="summary">
+        <div class="summary" id="summary">
             <span>
-                <span class="count">{{ total }}</span> task{{ 's' if total != 1 else '' }} total
+                <span class="count" id="total-count">{{ total }}</span> task{{ 's' if total != 1 else '' }} total
             </span>
             <span>
-                {{ done_count }} completed
+                <span id="done-count">{{ done_count }}</span> completed
             </span>
         </div>
 
-        <!-- Form to add a new task -->
-        <form class="add-form" action="/add" method="POST">
+        <!--
+            Form to add a new task.
+
+            How this works with JavaScript enabled:
+            - JS intercepts the form's "submit" event
+            - Instead of the browser sending a normal form
+              POST to /add (which causes a page reload),
+              JS sends a fetch() request to /api/tasks
+            - The server returns the new task as JSON
+            - JS adds the task to the list dynamically
+
+            How this works WITHOUT JavaScript:
+            - The form submits normally to /add
+            - The server adds the task and redirects to /
+            - The page reloads and shows the new task
+        -->
+        <form class="add-form" id="add-form" action="/add" method="POST">
             <input
                 type="text"
                 name="title"
+                id="task-input"
                 placeholder="What needs to be done?"
                 required
                 autofocus
@@ -239,24 +284,63 @@
             <button type="submit">Add Task</button>
         </form>
 
-        <!-- List of tasks -->
-        <div class="task-list">
+        <!--
+            List of tasks.
+
+            On first page load, Jinja2 renders the tasks
+            from the server (server-side rendering). This
+            means the page works immediately, even before
+            JavaScript loads.
+
+            After that, JavaScript takes over: adding,
+            toggling, and deleting tasks without reloading.
+        -->
+        <div class="task-list" id="task-list">
             {% if tasks %}
                 {% for task in tasks %}
-                <div class="task {{ 'task-done' if task.done else '' }}">
+                <!--
+                    Each task card has a data-id attribute
+                    so JavaScript can find it by task ID.
+                    This is how JS knows which DOM element
+                    to update or remove.
+                -->
+                <div class="task {{ 'task-done' if task.done else '' }}" data-id="{{ task.id }}">
                     <span class="task-title">{{ task.title }}</span>
                     <span class="task-date">{{ task.created_at }}</span>
                     <div class="task-actions">
-                        {% if not task.done %}
-                        <a href="/done/{{ task.id }}" class="btn-done">Mark Done</a>
-                        {% endif %}
-                        <a href="/delete/{{ task.id }}" class="btn-delete">Delete</a>
+                        <!--
+                            With JS enabled: buttons call the
+                            API via fetch() (no page reload).
+
+                            Without JS: the <a> links still
+                            work as fallback, but they are
+                            hidden by JS which shows buttons
+                            instead.
+
+                            We use <noscript> links as the
+                            no-JS fallback and <button> elements
+                            for the JS-powered version.
+                        -->
+                        <noscript>
+                            {% if not task.done %}
+                            <a href="/done/{{ task.id }}" class="btn-done">Mark Done</a>
+                            {% endif %}
+                            <a href="/delete/{{ task.id }}" class="btn-delete">Delete</a>
+                        </noscript>
+                        <button
+                            class="btn-done js-toggle-btn"
+                            onclick="toggleTask({{ task.id }})"
+                        >{{ 'Undo' if task.done else 'Mark Done' }}</button>
+                        <button
+                            class="btn-delete js-delete-btn"
+                            onclick="deleteTask({{ task.id }})"
+                        >Delete</button>
                     </div>
                 </div>
                 {% endfor %}
             {% else %}
                 <!-- Show this message when there are no tasks -->
-                <div class="empty">
+                <div class="empty" id="empty-state">
                     <span class="empty-icon">&#x1F4CB;</span>
                     No tasks yet. Add one above!
                 </div>
@@ -268,5 +352,292 @@
             Part 6 &middot; Docker From Zero to Production &middot; Data stored in SQLite with Docker Volumes
         </p>
     </div>
+
+    <!--
+        =============================================
+        JavaScript: Fetch API for AJAX Operations
+        =============================================
+        This script uses the fetch API to communicate
+        with our Flask API routes (/api/tasks, etc.)
+        WITHOUT reloading the page.
+
+        What is the fetch API?
+        - It is built into every modern browser
+        - It lets JavaScript send HTTP requests
+          (GET, POST, PUT, DELETE) to the server
+        - It returns a Promise (we use async/await)
+        - No libraries needed (no jQuery, no axios)
+
+        What is async/await?
+        - "async" marks a function as asynchronous
+          (it can wait for things like server responses)
+        - "await" pauses the function until the server
+          responds, then continues with the result
+        - This makes asynchronous code look like
+          normal, step-by-step code (easier to read)
+
+        How it all fits together:
+        1. User clicks a button (e.g., "Add Task")
+        2. JavaScript intercepts the action
+        3. fetch() sends a request to the API
+        4. The server processes it and returns JSON
+        5. JavaScript reads the JSON response
+        6. JavaScript updates the page (DOM) directly
+        7. No page reload happens!
+        =============================================
+    -->
+    <script>
+        // -------------------------------------------------
+        // ADD TASK: Intercept the form submission
+        // -------------------------------------------------
+        // Instead of letting the browser submit the form
+        // normally (which causes a page reload), we
+        // intercept it with JavaScript and use fetch()
+        // to send the data to our API endpoint.
+        // -------------------------------------------------
+        document.getElementById('add-form').addEventListener('submit', async function(event) {
+            // Prevent the default form submission behavior.
+            // Without this line, the browser would send a
+            // normal POST to /add and reload the entire page.
+            event.preventDefault();
+
+            // Get the task title from the input field
+            const input = document.getElementById('task-input');
+            const title = input.value.trim();
+
+            // Don't submit if the input is empty
+            if (!title) return;
+
+            // Send a POST request to our API endpoint.
+            //
+            // fetch() takes two arguments:
+            //   1. The URL to send the request to
+            //   2. An options object with:
+            //      - method: the HTTP method (POST)
+            //      - headers: tell the server we're sending JSON
+            //      - body: the actual data (as a JSON string)
+            //
+            // JSON.stringify() converts a JavaScript object
+            // into a JSON string that the server can parse.
+            const response = await fetch('/api/tasks', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ title: title })
+            });
+
+            // Check if the request was successful.
+            // response.ok is true for status codes 200-299.
+            // Our API returns 201 (Created) on success.
+            if (response.ok) {
+                // Parse the JSON response from the server.
+                // The server returns: { "task": { id, title, done, created_at } }
+                const data = await response.json();
+                const task = data.task;
+
+                // Remove the "No tasks yet" message if it exists
+                const emptyState = document.getElementById('empty-state');
+                if (emptyState) {
+                    emptyState.remove();
+                }
+
+                // Create a new task card and add it to the TOP
+                // of the list (since tasks are sorted newest first)
+                const taskList = document.getElementById('task-list');
+                const taskElement = createTaskElement(task);
+                taskList.insertBefore(taskElement, taskList.firstChild);
+
+                // Clear the input field so the user can type
+                // another task right away
+                input.value = '';
+
+                // Update the task count in the summary bar
+                updateSummary();
+            }
+        });
+
+
+        // -------------------------------------------------
+        // TOGGLE TASK: Mark as done or undo
+        // -------------------------------------------------
+        // This function is called when the user clicks
+        // "Mark Done" or "Undo" on a task card. It sends
+        // a PUT request to toggle the task's done status.
+        //
+        // Unlike the original form-based route (which only
+        // marks tasks as done), the API route TOGGLES the
+        // status. Click once = done. Click again = not done.
+        // -------------------------------------------------
+        async function toggleTask(taskId) {
+            // Send a PUT request to toggle the done status.
+            // PUT means "update this resource".
+            // We don't need to send a body -- the server
+            // knows to flip the done status.
+            const response = await fetch('/api/tasks/' + taskId + '/toggle', {
+                method: 'PUT'
+            });
+
+            if (response.ok) {
+                // Parse the updated task from the response
+                const data = await response.json();
+                const task = data.task;
+
+                // Find the task card in the DOM using data-id
+                const taskElement = document.querySelector('.task[data-id="' + taskId + '"]');
+
+                if (taskElement) {
+                    // Toggle the "task-done" CSS class.
+                    // This class adds strikethrough styling
+                    // and fades the text color.
+                    if (task.done) {
+                        taskElement.classList.add('task-done');
+                    } else {
+                        taskElement.classList.remove('task-done');
+                    }
+
+                    // Update the button text: "Mark Done" or "Undo"
+                    const toggleBtn = taskElement.querySelector('.js-toggle-btn');
+                    if (toggleBtn) {
+                        toggleBtn.textContent = task.done ? 'Undo' : 'Mark Done';
+                    }
+
+                    // Update the summary counts
+                    updateSummary();
+                }
+            }
+        }
+
+
+        // -------------------------------------------------
+        // DELETE TASK: Remove a task from the list
+        // -------------------------------------------------
+        // This function is called when the user clicks
+        // "Delete" on a task card. It sends a DELETE
+        // request to remove the task from the database,
+        // then removes the card from the page.
+        // -------------------------------------------------
+        async function deleteTask(taskId) {
+            // Send a DELETE request to remove the task.
+            // The server will delete it from the database
+            // and return a success message.
+            const response = await fetch('/api/tasks/' + taskId, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                // Find the task card and remove it from the DOM.
+                // This makes the card disappear from the page
+                // instantly without reloading.
+                const taskElement = document.querySelector('.task[data-id="' + taskId + '"]');
+                if (taskElement) {
+                    taskElement.remove();
+                }
+
+                // Update the summary counts
+                updateSummary();
+
+                // If there are no more tasks, show the empty
+                // state message
+                const taskList = document.getElementById('task-list');
+                if (taskList.querySelectorAll('.task').length === 0) {
+                    taskList.innerHTML = '<div class="empty" id="empty-state">'
+                        + '<span class="empty-icon">&#x1F4CB;</span>'
+                        + 'No tasks yet. Add one above!'
+                        + '</div>';
+                }
+            }
+        }
+
+
+        // -------------------------------------------------
+        // HELPER: Create a task card DOM element
+        // -------------------------------------------------
+        // When we add a new task via the API, we need to
+        // create the HTML for the task card dynamically
+        // (since the server only returns JSON, not HTML).
+        //
+        // This function takes a task object from the API
+        // response and builds the same HTML structure that
+        // Jinja2 would create on the server side.
+        // -------------------------------------------------
+        function createTaskElement(task) {
+            // Create the outer div (the task card)
+            const div = document.createElement('div');
+            div.className = 'task' + (task.done ? ' task-done' : '');
+            div.setAttribute('data-id', task.id);
+
+            // Build the inner HTML with the same structure
+            // as the Jinja2 template above
+            div.innerHTML = ''
+                + '<span class="task-title">' + escapeHtml(task.title) + '</span>'
+                + '<span class="task-date">' + escapeHtml(task.created_at) + '</span>'
+                + '<div class="task-actions">'
+                +   '<button class="btn-done js-toggle-btn" onclick="toggleTask(' + task.id + ')">'
+                +     (task.done ? 'Undo' : 'Mark Done')
+                +   '</button>'
+                +   '<button class="btn-delete js-delete-btn" onclick="deleteTask(' + task.id + ')">'
+                +     'Delete'
+                +   '</button>'
+                + '</div>';
+
+            return div;
+        }
+
+
+        // -------------------------------------------------
+        // HELPER: Escape HTML to prevent XSS attacks
+        // -------------------------------------------------
+        // When we insert user-provided text (like task
+        // titles) into the page, we must escape special
+        // HTML characters. Without this, a user could type
+        // something like <script>alert('hacked')</script>
+        // as a task title and it would run as real code.
+        //
+        // This is called "Cross-Site Scripting" (XSS) and
+        // it is one of the most common web vulnerabilities.
+        // Jinja2 does this automatically on the server side
+        // with {{ task.title }}, but since we are building
+        // HTML in JavaScript, we need to do it ourselves.
+        // -------------------------------------------------
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+
+        // -------------------------------------------------
+        // HELPER: Update the summary bar counts
+        // -------------------------------------------------
+        // After adding, toggling, or deleting a task, we
+        // need to update the "X tasks total, Y completed"
+        // counts in the blue summary bar at the top.
+        //
+        // Instead of making another API call, we just
+        // count the task elements currently in the DOM.
+        // This is faster and avoids an extra round trip
+        // to the server.
+        // -------------------------------------------------
+        function updateSummary() {
+            // Count all task cards in the DOM
+            const allTasks = document.querySelectorAll('.task');
+            const doneTasks = document.querySelectorAll('.task-done');
+
+            const total = allTasks.length;
+            const doneCount = doneTasks.length;
+
+            // Update the displayed numbers
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('done-count').textContent = doneCount;
+
+            // Update the "task/tasks" label (singular vs plural).
+            // We find the parent span and rebuild its content.
+            const summaryEl = document.getElementById('summary');
+            const totalSpan = summaryEl.querySelector('span:first-child');
+            totalSpan.innerHTML = '<span class="count" id="total-count">' + total + '</span>'
+                + ' task' + (total !== 1 ? 's' : '') + ' total';
+        }
+    </script>
 </body>
 </html>

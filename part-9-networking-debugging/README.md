@@ -1081,6 +1081,14 @@ After completing this part, you should be able to check off these items:
 
 ---
 
-**Previous:** [Part 8 -- Docker Compose Deep Dive](../part-8-compose-deep-dive/)
+---
 
-**Next up:** Part 10 -- Multi-stage Builds & Optimization, where we learn to make Docker images smaller and faster for production!
+## What's Next?
+
+**Part 10** → Multi-stage Builds and Image Optimization — learn to make your Docker images drastically smaller, faster, and more secure for production. We build the same app three ways and compare.
+
+[Go to Part 10: Multi-stage Builds & Optimization →](../part-10-multistage-optimization/)
+
+---
+
+*Part of the [Docker from Zero to Production](../README.md) learning series.*
